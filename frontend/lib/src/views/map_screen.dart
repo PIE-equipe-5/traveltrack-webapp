@@ -7,8 +7,11 @@ import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:traveltrack/src/constants/directions_strings.dart';
 import 'package:traveltrack/src/constants/location_strings.dart';
 import 'package:traveltrack/src/viewmodels/map_location_viewmodel.dart';
+import 'package:traveltrack/src/viewmodels/map_route_viewmodel.dart';
+import 'package:traveltrack/src/widgets/route_summary_banner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/quest.dart';
@@ -27,24 +30,40 @@ class _MapScreenState extends State<MapScreen> {
   static const _proximityCircleRadiusInMeters = 80.0;
   static const _minimumMapZoom = 5.5;
   static const _userRecenterZoom = 16.0;
+  static const _routeFitMaximumZoom = 17.0;
+  static const _routeFitPadding = EdgeInsets.fromLTRB(48, 150, 48, 140);
+  static const _routeStrokeWidth = 6.0;
+  static const _routeBorderStrokeWidth = 2.0;
 
   List<Quest> _quests = [];
   String? _error;
   QuestCategory? _selectedCategory; // null = "Toutes"
   bool _isNearbySheetDismissed = false;
 
+  /// Quête choisie en touchant son pin ; sinon la fiche montre la plus proche.
+  Quest? _selectedQuest;
+
   final MapController _mapController = MapController();
   final MapLocationViewModel _locationViewModel = MapLocationViewModel();
+  late final MapRouteViewModel _routeViewModel = MapRouteViewModel(
+    locationViewModel: _locationViewModel,
+  );
   StreamSubscription<MapRecenterRequest>? _recenterRequestSubscription;
+  StreamSubscription<List<LatLng>>? _cameraFitRequestSubscription;
   bool _isMapReady = false;
   MapRecenterRequest? _recenterRequestWaitingForMap;
+  List<LatLng>? _cameraFitWaitingForMap;
 
   @override
   void initState() {
     super.initState();
-    _locationViewModel.addListener(_onUserLocationStateChanged);
+    _locationViewModel.addListener(_onViewModelStateChanged);
+    _routeViewModel.addListener(_onViewModelStateChanged);
     _recenterRequestSubscription = _locationViewModel.recenterRequests.listen(
       _applyRecenterRequest,
+    );
+    _cameraFitRequestSubscription = _routeViewModel.cameraFitRequests.listen(
+      _applyCameraFitRequest,
     );
     _locationViewModel.startTrackingIfAlreadyAllowed();
     _loadQuests();
@@ -53,13 +72,16 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _recenterRequestSubscription?.cancel();
-    _locationViewModel.removeListener(_onUserLocationStateChanged);
+    _cameraFitRequestSubscription?.cancel();
+    _routeViewModel.removeListener(_onViewModelStateChanged);
+    _locationViewModel.removeListener(_onViewModelStateChanged);
+    _routeViewModel.dispose();
     _locationViewModel.dispose();
     _mapController.dispose();
     super.dispose();
   }
 
-  void _onUserLocationStateChanged() {
+  void _onViewModelStateChanged() {
     if (mounted) setState(() {});
   }
 
@@ -70,6 +92,23 @@ class _MapScreenState extends State<MapScreen> {
     if (waitingRecenterRequest != null) {
       _applyRecenterRequest(waitingRecenterRequest);
     }
+    final waitingCameraFit = _cameraFitWaitingForMap;
+    _cameraFitWaitingForMap = null;
+    if (waitingCameraFit != null) _applyCameraFitRequest(waitingCameraFit);
+  }
+
+  void _applyCameraFitRequest(List<LatLng> pointsToShow) {
+    if (!_isMapReady) {
+      _cameraFitWaitingForMap = pointsToShow;
+      return;
+    }
+    _mapController.fitCamera(
+      CameraFit.coordinates(
+        coordinates: pointsToShow,
+        padding: _routeFitPadding,
+        maxZoom: _routeFitMaximumZoom,
+      ),
+    );
   }
 
   void _applyRecenterRequest(MapRecenterRequest recenterRequest) {
@@ -161,11 +200,32 @@ class _MapScreenState extends State<MapScreen> {
     return sorted.first;
   }
 
+  /// Quête affichée dans la fiche du bas : celle touchée sur la carte si elle
+  /// est encore visible avec le filtre actuel, sinon la plus proche.
+  Quest? get _highlightedQuest {
+    final selectedQuest = _selectedQuest;
+    if (selectedQuest != null &&
+        _filteredQuests.any((quest) => quest.id == selectedQuest.id)) {
+      return selectedQuest;
+    }
+    return _nearestQuest;
+  }
+
+  void _onQuestPinTapped(Quest quest) {
+    setState(() {
+      _selectedQuest = quest;
+      _isNearbySheetDismissed = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final quests = _filteredQuests;
-    final nearest = _isNearbySheetDismissed ? null : _nearestQuest;
+    final highlightedQuest = _isNearbySheetDismissed ? null : _highlightedQuest;
+    final routeDestinationQuest = _routeViewModel.destinationQuest;
+    final routePoints = _routeViewModel.route?.points;
     final userLatLng = _userLatLng;
+    final colorScheme = Theme.of(context).colorScheme;
     final isFollowingUser =
         _locationViewModel.isFollowingUser &&
         _locationViewModel.status == UserLocationStatus.tracking;
@@ -203,6 +263,19 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                       ],
                     ),
+                  // Itinéraire piéton vers la quête choisie
+                  if (routePoints != null && routePoints.length >= 2)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: routePoints,
+                          strokeWidth: _routeStrokeWidth,
+                          color: colorScheme.primary,
+                          borderStrokeWidth: _routeBorderStrokeWidth,
+                          borderColor: colorScheme.surface,
+                        ),
+                      ],
+                    ),
                   MarkerLayer(
                     markers: [
                       // Pins des quêtes
@@ -212,9 +285,11 @@ class _MapScreenState extends State<MapScreen> {
                           width: 40,
                           height: 40,
                           child: GestureDetector(
-                            onTap: () => context.push('/quest/${quest.id}'),
+                            onTap: () => _onQuestPinTapped(quest),
                             child: _QuestPin(
                               icon: _iconForCategory(quest.category),
+                              isRouteDestination:
+                                  routeDestinationQuest?.id == quest.id,
                             ),
                           ),
                         );
@@ -239,12 +314,6 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ],
               ),
-            ),
-
-            Positioned(
-              left: 8,
-              bottom: nearest != null ? 190 : 8,
-              child: const _MapAttribution(),
             ),
 
             // --- Barre de recherche + filtres ---
@@ -299,34 +368,63 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
 
-            // --- Bouton localisation ---
+            // --- Bas de l'écran : attribution, localisation, fiche ---
+            // La colonne suit la hauteur de la fiche affichée, sans décalage
+            // codé en dur pour les boutons.
             Positioned(
-              right: 12,
-              bottom: nearest != null ? 190 : 20,
-              child: _RoundIconButton(
-                icon: _locationButtonIcon,
-                iconColor: isFollowingUser
-                    ? Theme.of(context).colorScheme.primary
-                    : null,
-                isLoading:
-                    _locationViewModel.status == UserLocationStatus.locating,
-                semanticLabel: LocationStrings.recenterButtonLabel,
-                onTap: _locationViewModel.onRecenterButtonPressed,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 12, 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _MapAttribution(
+                          isRoutingAttributionVisible:
+                              _routeViewModel.route != null,
+                        ),
+                        const Spacer(),
+                        _RoundIconButton(
+                          icon: _locationButtonIcon,
+                          iconColor: isFollowingUser
+                              ? colorScheme.primary
+                              : null,
+                          isLoading:
+                              _locationViewModel.status ==
+                              UserLocationStatus.locating,
+                          semanticLabel: LocationStrings.recenterButtonLabel,
+                          onTap: _locationViewModel.onRecenterButtonPressed,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (routeDestinationQuest != null)
+                    RouteSummaryBanner(
+                      status: _routeViewModel.status,
+                      destinationTitle: routeDestinationQuest.title,
+                      route: _routeViewModel.route,
+                      hasArrived: _routeViewModel.hasArrived,
+                      onRetry: _routeViewModel.retry,
+                      onClose: _routeViewModel.clearRoute,
+                    )
+                  else if (highlightedQuest != null)
+                    _NearbyQuestSheet(
+                      quest: highlightedQuest,
+                      distanceKm: _distanceKm(highlightedQuest),
+                      onShowRoute: () =>
+                          _routeViewModel.showRouteToQuest(highlightedQuest),
+                      onClose: () => setState(() {
+                        _isNearbySheetDismissed = true;
+                        _selectedQuest = null;
+                      }),
+                    ),
+                ],
               ),
             ),
-
-            // --- Sheet quête à proximité ---
-            if (nearest != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _NearbyQuestSheet(
-                  quest: nearest,
-                  distanceKm: _distanceKm(nearest),
-                  onClose: () => setState(() => _isNearbySheetDismissed = true),
-                ),
-              ),
           ],
         ),
       ),
@@ -335,7 +433,11 @@ class _MapScreenState extends State<MapScreen> {
 }
 
 class _MapAttribution extends StatelessWidget {
-  const _MapAttribution();
+  const _MapAttribution({required this.isRoutingAttributionVisible});
+
+  /// Mention requise par la licence OpenRouteService quand un itinéraire
+  /// calculé par ce service est affiché.
+  final bool isRoutingAttributionVisible;
 
   Future<void> _openLink(BuildContext context, String url) async {
     try {
@@ -371,6 +473,17 @@ class _MapAttribution extends StatelessWidget {
                   _openLink(context, 'https://www.openstreetmap.org/copyright'),
               child: const Text('© OpenStreetMap', style: textStyle),
             ),
+            if (isRoutingAttributionVisible) ...[
+              const Text(' · ', style: textStyle),
+              InkWell(
+                onTap: () =>
+                    _openLink(context, 'https://openrouteservice.org/'),
+                child: const Text(
+                  DirectionsStrings.routingAttribution,
+                  style: textStyle,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -454,9 +567,12 @@ class _MapBackgroundState extends State<_MapBackground> {
 }
 
 class _QuestPin extends StatelessWidget {
-  const _QuestPin({required this.icon});
+  const _QuestPin({required this.icon, this.isRouteDestination = false});
 
   final IconData icon;
+
+  /// Met en avant la quête vers laquelle un itinéraire est affiché.
+  final bool isRouteDestination;
 
   @override
   Widget build(BuildContext context) {
@@ -464,7 +580,9 @@ class _QuestPin extends StatelessWidget {
       width: 36,
       height: 36,
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: isRouteDestination
+            ? Theme.of(context).colorScheme.primary
+            : Colors.black,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -760,11 +878,13 @@ class _NearbyQuestSheet extends StatelessWidget {
   const _NearbyQuestSheet({
     required this.quest,
     required this.distanceKm,
+    required this.onShowRoute,
     required this.onClose,
   });
 
   final Quest quest;
   final double distanceKm;
+  final VoidCallback onShowRoute;
   final VoidCallback onClose;
 
   @override
@@ -896,7 +1016,8 @@ class _NearbyQuestSheet extends StatelessWidget {
                 ),
                 child: IconButton(
                   icon: const Icon(Icons.directions, size: 20),
-                  onPressed: () {},
+                  tooltip: DirectionsStrings.showRouteButtonLabel,
+                  onPressed: onShowRoute,
                 ),
               ),
               const SizedBox(width: 16),

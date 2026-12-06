@@ -66,6 +66,7 @@ The map is rendered natively with [flutter_map](https://pub.dev/packages/flutter
 | `API_BASE_URL` | frontend | Backend URL (`http://10.0.2.2:3000` for Android emulator) |
 | `ALLOWED_ORIGIN` | backend | CORS allowed origin |
 | `PORT` | backend | Backend listen port (defaults to `3000`) |
+| `ORS_API_KEY` | backend only | OpenRouteService key for walking directions (free at openrouteservice.org); without it `/api/directions` returns 503 |
 
 ## Deploy (backend → Render)
 

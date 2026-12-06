@@ -110,7 +110,11 @@ class MapLocationViewModel extends ChangeNotifier {
 
   /// L'utilisateur a déplacé la carte au doigt : on arrête de la recentrer
   /// automatiquement jusqu'au prochain appui sur le bouton.
-  void onMapMovedByUser() {
+  void onMapMovedByUser() => pauseFollowingUser();
+
+  /// Arrête de recentrer la carte sur l'utilisateur, par exemple pour laisser
+  /// visible un itinéraire entier. Le bouton « recentrer » réactive le suivi.
+  void pauseFollowingUser() {
     if (!_isFollowingUser) return;
     _isFollowingUser = false;
     _notifyListenersIfActive();
