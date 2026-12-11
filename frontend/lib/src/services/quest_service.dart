@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:traveltrack/src/models/user_role.dart';
+
 import '../models/quest.dart';
 import 'supabase_client.dart';
 
@@ -34,9 +36,12 @@ class QuestService {
 
   static Future<void> createQuest(NewQuest quest) async {
     _requireSession();
-    if (supabase.auth.currentUser?.appMetadata['role'] != 'admin') {
+    final userRole = UserRole.fromAppMetadata(
+      supabase.auth.currentUser?.appMetadata,
+    );
+    if (!userRole.canCreateQuests) {
       throw StateError(
-        'La création de quêtes est réservée aux administrateurs.',
+        'La création de quêtes est réservée aux administrateurs et aux éditeurs.',
       );
     }
     await supabase.from('quests').insert(quest.toJson());

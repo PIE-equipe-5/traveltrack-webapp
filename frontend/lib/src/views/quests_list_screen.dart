@@ -111,7 +111,9 @@ class _QuestListScreenState extends State<QuestListScreen> {
           StreamBuilder(
             stream: authViewModel.authStateChanges,
             builder: (context, snapshot) {
-              if (!authViewModel.isAdmin) return const SizedBox.shrink();
+              if (!authViewModel.canCreateQuests) {
+                return const SizedBox.shrink();
+              }
               return IconButton(
                 tooltip: 'Ajouter une quête',
                 icon: const Icon(Icons.add_circle_outline),

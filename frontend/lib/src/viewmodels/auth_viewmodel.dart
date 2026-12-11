@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:traveltrack/src/models/user_role.dart';
 import 'package:traveltrack/src/services/analytics_service.dart';
 import 'package:traveltrack/src/services/auth_service.dart';
 
@@ -44,8 +45,11 @@ class AuthViewModel extends ChangeNotifier {
 
   bool get isAuthenticated => _authService.currentSession != null;
 
-  bool get isAdmin =>
-      isAuthenticated && currentUser?.appMetadata['role'] == 'admin';
+  UserRole get userRole => isAuthenticated
+      ? UserRole.fromAppMetadata(currentUser?.appMetadata)
+      : UserRole.user;
+
+  bool get canCreateQuests => userRole.canCreateQuests;
 
   Stream<AuthState> get authStateChanges => _authService.authStateChanges;
 
