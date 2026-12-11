@@ -1,6 +1,6 @@
 # TravelTrack
 
-> "Donnez un score à votre curiosité." Turns exploring a city into a real-world game — users discover geolocated cultural/food/history quests, validate them with a photo + GPS check, and track their progress across the city.
+> "Donnez un score à votre curiosité." Turns exploring a city into a real-world game — users discover geolocated cultural/food/history quests, validate them with a photo + GPS check, and track their progress across the city..
 
 Flutter frontend (MVVM) + Node.js/Express backend, backed by Supabase.
 
