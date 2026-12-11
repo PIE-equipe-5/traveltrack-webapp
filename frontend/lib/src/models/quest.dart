@@ -81,7 +81,10 @@ class NewQuest {
     required this.lng,
     required this.startAddress,
     required this.validationRadiusMeters,
+    this.steps = const [],
   });
+
+  static const maxSteps = 5;
 
   final String title;
   final QuestCategory category;
@@ -92,6 +95,7 @@ class NewQuest {
   final double lng;
   final String startAddress;
   final int validationRadiusMeters;
+  final List<NewQuestStep> steps;
 
   Map<String, dynamic> toJson() {
     if (category == QuestCategory.all) {
@@ -109,6 +113,30 @@ class NewQuest {
       'validation_radius_meters': validationRadiusMeters,
     };
   }
+}
+
+class NewQuestStep {
+  const NewQuestStep({
+    required this.title,
+    required this.description,
+    required this.lat,
+    required this.lng,
+    required this.validationRadiusMeters,
+  });
+
+  final String title;
+  final String description;
+  final double lat;
+  final double lng;
+  final int validationRadiusMeters;
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'description': description,
+    'lat': lat,
+    'lng': lng,
+    'validation_radius_meters': validationRadiusMeters,
+  };
 }
 
 class Quest {

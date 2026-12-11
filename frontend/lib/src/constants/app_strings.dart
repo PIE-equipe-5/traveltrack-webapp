@@ -21,6 +21,16 @@ abstract final class AppStrings {
   static const backButtonTooltip = 'Retour';
   static const resetMapNorthButtonLabel = 'Remettre le nord en haut';
 
+  static const questStepsTitle = 'Étapes (facultatif, 5 maximum)';
+  static const questStepAdd = 'Ajouter une étape';
+  static const questStepTitle = 'Titre de l’étape *';
+  static const questStepDescription = 'Description de l’étape *';
+  static const questStepLatitude = 'Latitude de l’étape *';
+  static const questStepLongitude = 'Longitude de l’étape *';
+  static const questStepRadius = 'Rayon de validation de l’étape en mètres *';
+  static String questStepNumber(int number) => 'Étape $number';
+  static String questStepRemove(int number) => 'Supprimer l’étape $number';
+
   static const termsAcceptancePrefix = 'J\'accepte les ';
   static const termsOfUseLinkLabel = 'conditions d\'utilisation';
   static const legalDocumentDraftNotice =

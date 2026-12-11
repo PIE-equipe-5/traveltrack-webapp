@@ -1,5 +1,6 @@
 // path: lib/src/views/trip_detail_screen.dart
 import 'package:flutter/material.dart';
+import 'package:traveltrack/src/widgets/quest_image.dart';
 
 import '../services/data/mock_data.dart';
 import '../models/quest.dart';
@@ -23,8 +24,8 @@ class TripDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Image.network(
-              quest.imageUrl,
+            QuestImage(
+              imageUrl: quest.imageUrl,
               width: double.infinity,
               height: 220,
               fit: BoxFit.cover,

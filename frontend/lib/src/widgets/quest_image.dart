@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 class QuestImage extends StatelessWidget {
+  static const defaultImageUrl = 'https://picsum.photos/seed/eiffel/400/300';
+
   const QuestImage({
     super.key,
     required this.imageUrl,
@@ -25,9 +27,8 @@ class QuestImage extends StatelessWidget {
       ),
     );
 
-    if (imageUrl.trim().isEmpty) return placeholder();
     return Image.network(
-      imageUrl,
+      imageUrl.trim().isEmpty ? defaultImageUrl : imageUrl,
       width: width,
       height: height,
       fit: fit,
