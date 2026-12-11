@@ -109,14 +109,17 @@ User Metadata for authorization. Sign out and back in after changing the role
 to refresh the session and JWT. A revoked role may remain in an existing JWT
 until that token expires or is refreshed.
 
-Creation writes directly to `public.quests` with the user's JWT and does not
-require Express. The button and route are not security boundaries: before
-enabling this feature, review the table's existing grants and RLS policies and
-apply [quests_admin_insert.sql](backend/supabase/quests_admin_insert.sql)
-in Supabase. Permissive policies combine with OR: any other INSERT policy or
-grant for `anon`/`authenticated` may allow non-admin writes and must be
-reviewed separately. Enabling RLS can affect other clients. The script does
-not modify existing policies and must only be applied once.
+Creation uses the user's JWT and does not require Express. Apply
+[004_create_quest_with_steps.sql](backend/supabase/004_create_quest_with_steps.sql)
+in Supabase after creating `quests` and `quest_steps`, before deploying the
+frontend. The function checks trusted admin metadata and creates the quest and
+zero to five ordered steps in one transaction. Each step requires a title,
+description, coordinates and a positive validation radius. It does not grant
+direct access to `quest_steps`. The button and route are not security
+boundaries: review existing grants and RLS policies separately, as other
+permissive policies may allow direct writes.
 
 Enter latitude and longitude separately from the address; the app does not
 geocode it. The optional image field accepts an HTTP(S) URL, not a file upload.
+Quests without an image use the default Picsum image
+`https://picsum.photos/seed/eiffel/400/300`, which requires network access.

@@ -174,27 +174,6 @@ class _MapScreenState extends State<MapScreen>
     return meters / 1000;
   }
 
-  IconData _iconForCategory(QuestCategory category) {
-    switch (category) {
-      case QuestCategory.histoire:
-        return Icons.star;
-      case QuestCategory.gastro:
-        return Icons.restaurant;
-      case QuestCategory.social:
-        return Icons.music_note;
-      case QuestCategory.sport:
-        return Icons.directions_run;
-      case QuestCategory.nature:
-        return Icons.park;
-      case QuestCategory.culture:
-        return Icons.museum;
-      case QuestCategory.art:
-        return Icons.palette;
-      case QuestCategory.all:
-        return Icons.apps;
-    }
-  }
-
   List<Quest> get _filteredQuests {
     final query = _searchQuery.trim().toLowerCase();
     return _quests.where((quest) {
@@ -274,7 +253,6 @@ class _MapScreenState extends State<MapScreen>
                             onTap: () => context.push('/quest/${quest.id}'),
                             child: _QuestPin(
                               imageUrl: quest.imageUrl,
-                              icon: _iconForCategory(quest.category),
                             ),
                           ),
                         );
@@ -575,9 +553,8 @@ class _MapBackgroundState extends State<_MapBackground> {
 }
 
 class _QuestPin extends StatelessWidget {
-  const _QuestPin({required this.icon, required this.imageUrl});
+  const _QuestPin({required this.imageUrl});
 
-  final IconData icon;
   final String imageUrl;
 
   @override
@@ -596,9 +573,7 @@ class _QuestPin extends StatelessWidget {
         ],
       ),
       child: ClipOval(
-        child: imageUrl.trim().isEmpty
-            ? Icon(icon, color: Colors.white, size: 20)
-            : QuestImage(imageUrl: imageUrl, width: 48, height: 48),
+        child: QuestImage(imageUrl: imageUrl, width: 48, height: 48),
       ),
     );
   }
