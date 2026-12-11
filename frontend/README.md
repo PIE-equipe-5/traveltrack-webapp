@@ -1,15 +1,16 @@
 # TravelTrack (Flutter)
 
-Flutter frontend for TravelTrack — bottom-tab navigation, a FlutterMap view with OpenFreeMap vector tiles, and Supabase auth/data via [supabase_flutter](https://pub.dev/packages/supabase_flutter).
+Flutter web frontend for TravelTrack — bottom-tab navigation, a FlutterMap view with OpenFreeMap vector tiles, and Supabase auth/data via [supabase_flutter](https://pub.dev/packages/supabase_flutter).
 
 The map style is defined in `assets/map_style.json`. It shows roads, street and city names, water and green areas without buildings or points of interest. Labels appear at different zoom levels. OpenFreeMap uses OpenStreetMap data and does not require an API key.
 
 ## Getting started
 
 ```bash
-cp .env.example .env   # fill in your Supabase credentials + API URL
+cp .env.example .env   # fill in SUPABASE_URL and SUPABASE_ANON_KEY
 flutter pub get
-flutter run
+flutter run -d chrome
+flutter test
 ```
 
 The quest list and map read the Supabase `quests` table using the signed-in
@@ -24,9 +25,13 @@ that does not permit the current user to read them.
 ```
 lib/
 └── src/
-    ├── services/     # Supabase client
-    ├── navigation/   # go_router config + tab shell
     ├── models/
-    ├── viewmodels/
-    └── views/        # Home, Map, TripDetail
+    ├── viewmodels/   # ChangeNotifiers
+    ├── views/        # Map, Quests, Feed, Profile, AddQuest, auth/, legal/
+    ├── widgets/      # shared widgets
+    ├── services/     # Supabase, auth, quests, location, permissions, analytics
+    ├── navigation/   # go_router config, redirects, screen-view tracking
+    └── constants/    # AppStrings, AppColors
 ```
+
+Deployed on Vercel (see `vercel.json` and `scripts/vercel_build.sh`).

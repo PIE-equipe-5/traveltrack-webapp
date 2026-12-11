@@ -1,37 +1,41 @@
 # TravelTrack
 
-> "Donnez un score à votre curiosité." Turns exploring a city into a real-world game — users discover geolocated cultural/food/history quests, validate them with a photo + GPS check, and track their progress across the city..
+> "Donnez un score à votre curiosité." Turns exploring a city into a real-world game — users discover geolocated cultural/food/history quests, validate them with a photo + GPS check, and track their progress across the city.
 
-Flutter frontend (MVVM) + Node.js/Express backend, backed by Supabase.
+Flutter **web** app (MVVM, mobile-first) + Node.js/Express API, backed by Supabase. Usage analytics with PostHog (EU, opt-in only). The web app is hosted on Vercel, the API on Render. There is no native iOS/Android app.
 
 ## Structure
 
 ```
 traveltrack-webapp/
-├── frontend/                    Flutter app (MVVM)
-│   └── lib/src/
-│       ├── models/               # Quest, FeedItem, ...
-│       ├── viewmodels/           # AuthViewModel, ...
-│       ├── views/                # Home, Map, Feed, QuestsList, Search, Profile, AddQuest, TripDetail
-│       │   └── auth/              # Login, Register
-│       ├── widgets/               # Shared widgets (QuestCard, ...)
-│       ├── navigation/            # go_router config + tab shell
-│       └── services/
-│           ├── auth_service.dart
-│           ├── supabase_client.dart
-│           └── data/               # Mock data (pre-backend-integration)
-└── backend/                     Node.js/Express — Supabase (service role) + Render deployment
-    └── src/
-        ├── routes/                # trips, ...
-        ├── middleware/            # requireAuth
-        └── lib/                    # Supabase client
+├── frontend/                    Flutter web app (MVVM)
+│   ├── lib/src/
+│   │   ├── models/               # Quest, UserRole, form validators, ...
+│   │   ├── viewmodels/           # ChangeNotifiers: AuthViewModel, MapLocationViewModel, ...
+│   │   ├── views/                # Map, QuestsList, QuestDetail, Feed, Profile, AddQuest, ...
+│   │   │   ├── auth/              # Login, Register, ForgotPassword, ResetPassword
+│   │   │   └── legal/             # Terms of use
+│   │   ├── widgets/               # Shared widgets (QuestCard, AuthFormField, ...)
+│   │   ├── navigation/            # go_router config, redirects, screen-view tracking
+│   │   ├── constants/             # AppStrings, AppColors, legal texts
+│   │   └── services/              # Supabase, auth, quests, location, permissions, analytics
+│   │       └── data/               # Legacy mock data (pre-Supabase)
+│   ├── web/index.html            # PostHog configuration
+│   ├── scripts/vercel_build.sh   # Vercel build script
+│   └── vercel.json
+└── backend/                     Node.js/Express API — Supabase (service role), deployed on Render
+    ├── src/
+    │   ├── routes/                # quests, trips
+    │   ├── middleware/            # requireAuth, requireRole, requireQuestCreator, requireAdmin
+    │   └── lib/                    # Supabase client, distance, input validation
+    └── supabase/                  # SQL migrations (run in the Supabase SQL editor, in order)
 ```
 
 ## Getting started
 
 ### Prerequisites
 - Node.js 18+
-- Flutter SDK (stable channel) + Android Studio / Xcode (for device/emulator)
+- Flutter SDK (stable channel) and Chrome
 - A [Supabase](https://supabase.com) project
 
 ### Backend
@@ -41,20 +45,27 @@ cd backend
 cp .env.example .env   # fill in your Supabase credentials
 npm install
 npm run dev
+npm test               # unit tests (node --test)
 ```
 
 ### Frontend
 
 ```bash
 cd frontend
-cp .env.example .env   # fill in your Supabase credentials + API URL
+cp .env.example .env   # fill in SUPABASE_URL and SUPABASE_ANON_KEY
 flutter pub get
-flutter run   # pick an Android/iOS device or emulator
+flutter run -d chrome
+flutter test
+flutter analyze
 ```
 
 ## Map
 
-The map is rendered natively with [flutter_map](https://pub.dev/packages/flutter_map) (`latlong2` for coordinates) — no WebView involved.
+The map is rendered with [flutter_map](https://pub.dev/packages/flutter_map) (`latlong2` for coordinates) and OpenFreeMap vector tiles (OpenStreetMap data, no API key). The style is defined in `frontend/assets/map_style.json`.
+
+## Analytics (PostHog)
+
+PostHog only runs on the web build, and only after the user accepts analytics on the consent screen: without consent the SDK is not even downloaded. The choice can be changed later from the profile. PostHog is configured in `frontend/web/index.html` and called only through `AnalyticsService`. Never send emails, names, GPS coordinates or photos to PostHog.
 
 ## Environment variables
 
@@ -65,6 +76,12 @@ The map is rendered natively with [flutter_map](https://pub.dev/packages/flutter
 | `SUPABASE_ANON_KEY` | frontend only | Public anon key |
 | `ALLOWED_ORIGIN` | backend | CORS allowed origin |
 | `PORT` | backend | Backend listen port (defaults to `3000`) |
+
+The frontend `.env` is not committed. On Vercel it is generated at build time from the project's environment variables.
+
+## Deploy (frontend → Vercel)
+
+The Vercel project is connected to `PIE-equipe-5/traveltrack-webapp` with `frontend/` as Root Directory. Every push to `main` deploys to production; other branches get preview deployments. `vercel.json` runs `scripts/vercel_build.sh`, which downloads Flutter, writes `.env` from `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and runs `flutter build web --release` (output: `build/web`). Set both variables in the Vercel project settings and redeploy after changing them.
 
 ## Deploy (backend → Render)
 
@@ -100,23 +117,26 @@ review them separately. Enabling RLS may affect other existing clients.
 If authenticated users see no quests, check the table data and RLS policies;
 an empty response can also mean the current user cannot see any rows.
 
-### Admin quest creation
+### Roles and quest creation
 
-The quest list exposes an add button when Supabase Auth **App Metadata**
-contains `{"role": "admin"}`. Configure this trusted metadata using the
-Supabase dashboard or Admin API with the service role; never use editable
-User Metadata for authorization. Sign out and back in after changing the role
-to refresh the session and JWT. A revoked role may remain in an existing JWT
+Each account has a role: `user` (default), `editor` (can create quests) or
+`admin` (full rights). Roles are stored in Supabase Auth **App Metadata**
+(`role`) and kept in sync with the `public.user_roles` table, where they can be
+changed from the Supabase Table Editor (see
+[004_user_roles.sql](backend/supabase/004_user_roles.sql)). Never use editable
+User Metadata for authorization. The quest list shows an add button to
+editors and admins. Sign out and back in after changing a role to refresh the
+session and JWT. A revoked role may remain in an existing JWT
 until that token expires or is refreshed.
 
 Creation writes directly to `public.quests` with the user's JWT and does not
 require Express. The button and route are not security boundaries: before
 enabling this feature, review the table's existing grants and RLS policies and
-apply [quests_admin_insert.sql](backend/supabase/quests_admin_insert.sql)
-in Supabase. Permissive policies combine with OR: any other INSERT policy or
-grant for `anon`/`authenticated` may allow non-admin writes and must be
-reviewed separately. Enabling RLS can affect other clients. The script does
-not modify existing policies and must only be applied once.
+apply the migrations in `backend/supabase/` in order (`004_user_roles.sql`
+replaces the admin-only policy of `quests_admin_insert.sql` with one allowing
+admins and editors). Permissive policies combine with OR: any other INSERT policy or
+grant for `anon`/`authenticated` may allow writes by plain users and must be
+reviewed separately. Enabling RLS can affect other clients.
 
 Enter latitude and longitude separately from the address; the app does not
 geocode it. The optional image field accepts an HTTP(S) URL, not a file upload.
