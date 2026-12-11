@@ -11,10 +11,12 @@ import '../services/supabase_client.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../views/auth/login_screen.dart';
 import '../views/auth/register_screen.dart';
+import '../views/add_quest_screen.dart';
 import '../views/map_screen.dart';
 import '../views/permission_onboarding_screen.dart';
 import '../views/profile_screen.dart';
 import '../views/quests_list_screen.dart';
+import '../views/quest_detail_screen.dart';
 import '../views/root_tabs_screen.dart';
 import '../views/trip_detail_screen.dart';
 import 'go_router_refresh_stream.dart';
@@ -70,6 +72,10 @@ final GoRouter appRouter = GoRouter(
 
     if (!loggedIn && !loggingIn) return '/auth/login';
     if (loggedIn && loggingIn) return '/map';
+    if (state.matchedLocation == '/admin/quests/new' &&
+        !authViewModel.isAdmin) {
+      return '/quests';
+    }
     return null;
   },
   routes: [
@@ -129,7 +135,10 @@ final GoRouter appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
           ],
         ),
       ],
@@ -137,16 +146,26 @@ final GoRouter appRouter = GoRouter(
 
     // ===== DETAIL ROUTES =====
     GoRoute(
+      path: '/admin/quests/new',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const AddQuestScreen(),
+    ),
+    GoRoute(
       path: '/permissions',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const PermissionOnboardingScreen(),
     ),
     GoRoute(
+      path: '/quest/:questId',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) =>
+          QuestDetailScreen(questId: state.pathParameters['questId']!),
+    ),
+    GoRoute(
       path: '/trip/:tripId',
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => TripDetailScreen(
-        tripId: state.pathParameters['tripId']!,
-      ),
+      builder: (context, state) =>
+          TripDetailScreen(tripId: state.pathParameters['tripId']!),
     ),
   ],
 );
