@@ -366,16 +366,6 @@ class _MapScreenState extends State<MapScreen>
             Positioned(
               right: 12,
               bottom: isNearbySheetExpanded ? _expandedSheetControlsBottom : 20,
-              child: _RoundIconButton(
-                icon: _locationButtonIcon,
-                iconColor: isFollowingUser
-                    ? Theme.of(context).colorScheme.primary
-                    : null,
-                isLoading:
-                    _locationViewModel.status == UserLocationStatus.locating,
-                semanticLabel: LocationStrings.recenterButtonLabel,
-                onTap: _locationViewModel.onRecenterButtonPressed,
-              bottom: nearest != null ? 190 : 20,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
