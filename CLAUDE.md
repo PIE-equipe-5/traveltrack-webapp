@@ -1,193 +1,193 @@
 # CLAUDE.md
 
-Ce fichier donne à Claude le contexte et les règles pour travailler dans ce dépôt.
+This file gives Claude the context and rules it needs to work effectively in this repository.
 
-**Claude doit relire ce fichier en entier avant toute modification dans ce dépôt, à chaque fois, pas seulement en début de session.**
+**Claude must read this file in full before making any edit in this repository, every time — not just at the start of a session.**
 
-## Présentation du projet
+## Project Overview
 
-**Pitch :** « Travel Track — Donnez un score à votre curiosité. » Travel Track transforme l'exploration d'une ville en jeu réel : l'utilisateur découvre des quêtes culturelles, gastronomiques et historiques géolocalisées, les valide par photo + vérification GPS, et suit sa progression sur la ville.
+**Pitch:** "Travel Track — Donnez un score à votre curiosité." Travel Track turns exploring a city into a real-world game: users discover geolocated cultural, food and history quests, validate them with a photo + GPS check, and track their progress across the city.
 
-- **Produit :** application **web** en Flutter, pensée mobile d'abord (utilisée surtout depuis le navigateur d'un téléphone). Il n'y a plus d'application mobile native.
-- **Architecture :** MVVM (Model-View-ViewModel)
-- **Langage :** Dart (Flutter web) — nom du package : `traveltrack`
-- **Gestion d'état :** `ChangeNotifier` / `ValueNotifier` de Flutter, écoutés dans les vues avec `ListenableBuilder`. Pas de Provider, Riverpod ni Bloc.
-- **Base de données & auth :** Supabase (hébergement UE)
-- **Analytics :** PostHog (hébergement UE), uniquement après consentement
-- **Hébergement :** Vercel (front Flutter web) · Render (API Node.js)
+- **Product:** a Flutter **web** app, designed mobile-first (mostly used from a phone's browser). There is no native mobile app anymore.
+- **Architecture:** MVVM (Model-View-ViewModel)
+- **Language:** Dart (Flutter web) — package name: `traveltrack`
+- **State management:** Flutter's `ChangeNotifier` / `ValueNotifier`, listened to in views with `ListenableBuilder`. No Provider, Riverpod or Bloc.
+- **Database & auth:** Supabase (EU hosting)
+- **Analytics:** PostHog (EU hosting), only after user consent
+- **Hosting:** Vercel (Flutter web frontend) · Render (Node.js API)
 
-## Périmètre fonctionnel — MVP
+## Functional scope — MVP
 
-Le MVP couvre strictement ce qui est nécessaire pour démontrer la proposition de valeur : un utilisateur ouvre l'app web, découvre des quêtes autour de lui, en valide, et suit sa progression sur la ville pilote (Paris).
+The MVP strictly covers what is needed to demonstrate the value proposition: a user opens the web app, discovers quests around them, completes some, and tracks their progress in the pilot city (Paris).
 
-| Module | Fonctionnalités | Priorité |
+| Module | Features | Priority |
 |---|---|---|
-| Auth & onboarding | Création de compte email/mdp, connexion, mot de passe oublié / réinitialisation, demande des autorisations navigateur (géolocalisation, caméra), choix du consentement analytics | Must |
-| Quêtes (cœur) | Carte avec quêtes géolocalisées, liste par distance, fiche détaillée (titre, photo, description, lieu, type), géoloc temps réel, validation par photo + vérification GPS, notifications à proximité | Must |
-| Progression | Profil (pseudo, photo, stats), mur des quêtes complétées, barre de progression ville en %, badges simples (1 par quartier/thématique) | Must |
-| Favoris | Mise en favori d'une quête pour la retrouver plus tard | Should |
-| Gestion des quêtes | Formulaire de création de quête dans l'app (`/admin/quests/new`), réservé aux rôles `editor` et `admin` ; modération des photos | Must |
-| Légal | CGU, mentions légales, politique de confidentialité accessibles depuis l'app | Must |
+| Auth & onboarding | Email/password sign-up, login, forgot / reset password, browser permission requests (geolocation, camera), analytics consent choice | Must |
+| Quests (core) | Map with geolocated quests, list sorted by distance, detail page (title, photo, description, location, type), real-time geolocation, validation by photo + GPS check, nearby notifications | Must |
+| Progress | Profile (username, photo, stats), wall of completed quests, city progress bar in %, simple badges (1 per neighborhood/theme) | Must |
+| Favorites | Bookmark a quest to find it later | Should |
+| Quest management | In-app quest creation form (`/admin/quests/new`), restricted to the `editor` and `admin` roles; photo moderation | Must |
+| Legal | Terms of use, legal notice, privacy policy accessible from the app | Must |
 
-**Backlog post-MVP (non priorisé) :** social (amis, fil, partage), UGC (quêtes créées par les utilisateurs, validation IA des photos), gamification avancée (XP/niveaux, avatar, quêtes duo/groupe, classements), enrichissement (itinéraire IA, traduction, audio-guides, souvenirs), nouvelles villes et partenariats locaux.
+**Post-MVP backlog (not prioritized yet):** social (friends, feed, sharing), UGC (user-created quests, AI photo validation), advanced gamification (XP/levels, avatar, duo/group quests, leaderboards), enrichment (AI itinerary suggestions, translation, audio guides, memories), new cities and local partnerships.
 
-### Hors périmètre
-Réservation de billets/transports/hébergements, paiements in-app, marketplace de guides, applications natives iOS/Android.
+### Out of scope
+Ticket/transport/accommodation booking, in-app payments, guide marketplace, native iOS/Android apps.
 
-## Stack technique
+## Tech stack
 
-### Front — `frontend/`
+### Frontend — `frontend/`
 - Flutter web, Material 3
-- Navigation : `go_router` (`lib/src/navigation/app_router.dart`)
-- Carte : `flutter_map` + `flutter_map_vector_tiles`, tuiles OpenFreeMap (données OpenStreetMap, sans clé d'API), style dans `assets/map_style.json`, coordonnées avec `latlong2`
-- Géolocalisation : `geolocator` (API de géolocalisation du navigateur)
-- Données & auth : `supabase_flutter` (client unique dans `lib/src/services/supabase_client.dart`)
-- Analytics : `posthog_flutter`, configuré dans `web/index.html`
-- Configuration : `flutter_dotenv` (fichier `.env` chargé comme asset)
-- Stockage local : `shared_preferences` (ex. choix du consentement analytics)
+- Navigation: `go_router` (`lib/src/navigation/app_router.dart`)
+- Map: `flutter_map` + `flutter_map_vector_tiles`, OpenFreeMap tiles (OpenStreetMap data, no API key), style in `assets/map_style.json`, coordinates with `latlong2`
+- Geolocation: `geolocator` (browser geolocation API)
+- Data & auth: `supabase_flutter` (single client in `lib/src/services/supabase_client.dart`)
+- Analytics: `posthog_flutter`, configured in `web/index.html`
+- Configuration: `flutter_dotenv` (`.env` loaded as an asset)
+- Local storage: `shared_preferences` (e.g. the analytics consent choice)
 
 ### API — `backend/`
-- Node.js + Express, client Supabase avec la clé service role
-- Routes : `quests` (création, étapes, vérification de position, photo de preuve) et `trips`
-- Middlewares d'accès : `requireAuth`, `requireRole`, `requireQuestCreator`, `requireAdmin`
-- Déployée sur Render (`backend/render.yaml`)
-- Le front lit et écrit aujourd'hui directement dans Supabase (sous RLS) ; il n'appelle pas encore cette API.
+- Node.js + Express, Supabase client using the service role key
+- Routes: `quests` (creation, steps, location check, proof photo) and `trips`
+- Access middlewares: `requireAuth`, `requireRole`, `requireQuestCreator`, `requireAdmin`
+- Deployed on Render (`backend/render.yaml`)
+- The frontend currently reads and writes Supabase directly (under RLS); it does not call this API yet.
 
 ### Supabase
-- Tables principales : `quests` (+ étapes, complétions), `user_roles`
-- RLS activée : le front n'accède aux données qu'avec la session de l'utilisateur connecté
-- Rôles : `user` (par défaut), `editor`, `admin`, lus dans les App Metadata (`role`) et gérés via la table `user_roles` (voir `lib/src/models/user_role.dart`)
-- Les scripts SQL sont dans `backend/supabase/`, numérotés (`002_…`, `003_…`, `004_…`). Tout changement de schéma ou de politique RLS passe par un nouveau script numéroté.
+- Main tables: `quests` (+ steps, completions), `user_roles`
+- RLS enabled: the frontend only accesses data with the signed-in user's session
+- Roles: `user` (default), `editor`, `admin`, read from App Metadata (`role`) and managed through the `user_roles` table (see `lib/src/models/user_role.dart`)
+- SQL scripts live in `backend/supabase/`, numbered (`002_…`, `003_…`, `004_…`). Any schema or RLS policy change goes into a new numbered script.
 
 ### PostHog
-- Actif **uniquement sur le web** et **uniquement après consentement** : sans accord, le SDK n'est même pas téléchargé.
-- Point d'entrée unique : `AnalyticsService.instance` (`lib/src/services/analytics_service.dart`). Ne jamais appeler `Posthog()` ailleurs.
-- Les noms d'événements sont déclarés dans `AnalyticsEvents` ; ajouter un événement = ajouter une constante.
-- Les pages vues sont envoyées automatiquement par `RouterScreenViewTracker` à chaque changement de route.
-- **Ne jamais envoyer** d'email, de nom, de coordonnées GPS ni de photo à PostHog.
-- Une panne d'analytics ne doit jamais casser l'app : les erreurs sont journalisées, jamais propagées.
+- Active **on the web only** and **only after consent**: without consent, the SDK is not even downloaded.
+- Single entry point: `AnalyticsService.instance` (`lib/src/services/analytics_service.dart`). Never call `Posthog()` anywhere else.
+- Event names are declared in `AnalyticsEvents`; adding an event means adding a constant there.
+- Page views are sent automatically by `RouterScreenViewTracker` on every route change.
+- **Never send** emails, names, GPS coordinates or photos to PostHog.
+- An analytics failure must never break the app: errors are logged, never propagated.
 
-### Hébergement
-- **Vercel** — projet relié à `PIE-equipe-5/traveltrack-webapp`, Root Directory `frontend/`. Chaque push sur `main` déploie en production ; les autres branches créent des previews.
-  - `frontend/vercel.json` lance `scripts/vercel_build.sh`, qui télécharge Flutter (version épinglée dans le script), recrée le `.env` à partir des variables Vercel puis lance `flutter build web --release` (sortie : `build/web`).
-  - Variables à définir dans Vercel : `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
-- **Render** — API Node.js (`backend/`).
+### Hosting
+- **Vercel** — project connected to `PIE-equipe-5/traveltrack-webapp`, Root Directory `frontend/`. Every push to `main` deploys to production; other branches get preview deployments.
+  - `frontend/vercel.json` runs `scripts/vercel_build.sh`, which downloads Flutter (version pinned in the script), recreates `.env` from the Vercel environment variables, then runs `flutter build web --release` (output: `build/web`).
+  - Variables to set in Vercel: `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
+- **Render** — Node.js API (`backend/`).
 
-### Variables d'environnement
+### Environment variables
 
-| Variable | Où | Description |
+| Variable | Where | Description |
 |---|---|---|
-| `SUPABASE_URL` | front + API | URL du projet Supabase |
-| `SUPABASE_ANON_KEY` | front uniquement | Clé publique (anon) |
-| `SUPABASE_SERVICE_ROLE_KEY` | API uniquement | Clé service role — **ne jamais l'exposer côté front** |
-| `ALLOWED_ORIGIN` | API | Origine autorisée (CORS) |
-| `PORT` | API | Port d'écoute (3000 par défaut) |
+| `SUPABASE_URL` | frontend + API | Supabase project URL |
+| `SUPABASE_ANON_KEY` | frontend only | Public (anon) key |
+| `SUPABASE_SERVICE_ROLE_KEY` | API only | Service role key — **never expose it to the frontend** |
+| `ALLOWED_ORIGIN` | API | Allowed CORS origin |
+| `PORT` | API | Listen port (defaults to 3000) |
 
-Le `.env` du front n'est pas versionné (`frontend/.env.example` sert de modèle).
+The frontend `.env` is not committed (`frontend/.env.example` is the template).
 
-### Outils
+### Tools
 Git/GitHub · Vercel · Render · Supabase · PostHog · Figma · Notion/Jira · Discord/Slack
 
-### Exigences non fonctionnelles (MVP)
-- **Compatibilité :** navigateurs récents (Chrome, Safari, Firefox, Edge), en priorité sur mobile. L'app s'affiche dans un cadre de largeur max 430 px centré sur grand écran (voir `builder` dans `main.dart`).
-- **Performance :** premier affichage < 3 s · carte < 2 s · validation de quête < 5 s.
-- **Sécurité & RGPD :** consentement explicite (y compris pour l'analytics), droit à l'oubli, export des données, mots de passe gérés par Supabase Auth, géolocalisation jamais revendue ni envoyée à l'analytics.
-- **Accessibilité :** contrastes WCAG AA, tailles de police adaptables, compatibilité lecteurs d'écran sur les écrans principaux.
-- **Maintenabilité :** code documenté, `flutter analyze` sans erreur, tests sur les fonctions critiques (validation de quête, calcul de progression), versionnement sémantique.
+### Non-functional requirements (MVP)
+- **Compatibility:** recent browsers (Chrome, Safari, Firefox, Edge), mobile first. On large screens the app is shown in a centered frame with a 430 px max width (see `builder` in `main.dart`).
+- **Performance:** first render < 3s · map < 2s · quest validation < 5s.
+- **Security & GDPR:** explicit consent (including for analytics), right to be forgotten, data export, passwords handled by Supabase Auth, geolocation never sold nor sent to analytics.
+- **Accessibility:** WCAG AA contrast, adjustable font sizes, screen reader support on the main screens.
+- **Maintainability:** documented code, `flutter analyze` with no errors, tests on critical functions (quest validation, progress calculation), semantic versioning.
 
 ## Architecture — MVVM
 
-Le code suit une séparation MVVM stricte :
+The codebase follows strict MVVM separation:
 
-- **Model** — classes de données et logique métier pure. Aucun import de widget Flutter.
-- **View** — UI uniquement (écrans/widgets). Pas de logique métier, pas d'accès direct aux données, pas d'orchestration asynchrone. Toute action est déléguée à un ViewModel.
-- **ViewModel** — `ChangeNotifier` qui porte l'état de l'écran, l'expose à la vue et appelle les services. Aucune référence à des widgets.
+- **Model** — Plain data classes and pure business logic. No Flutter widget imports.
+- **View** — UI only (screens/widgets). No business logic, no direct data access, no async orchestration. Delegates every action to a ViewModel.
+- **ViewModel** — A `ChangeNotifier` that owns the screen's state, exposes it to the view and calls services. No references to widgets.
 
-Arborescence réelle du front :
+Actual frontend layout:
 ```
 frontend/lib/
-  main.dart              # init dotenv, Supabase, consentement + PostHog, thème, router
+  main.dart              # dotenv, Supabase, consent + PostHog init, theme, router
   src/
-    models/              # données et logique métier (Quest, UserRole, validateurs…)
-    viewmodels/          # ChangeNotifier (AuthViewModel, MapLocationViewModel…)
-    views/               # écrans (auth/, legal/, map, quêtes, profil…)
-    widgets/             # widgets réutilisables partagés
-    services/            # Supabase, auth, quêtes, localisation, permissions, analytics
-    navigation/          # go_router, redirections, suivi des pages vues
-    constants/           # AppStrings, AppColors, textes légaux
-frontend/test/           # tests (models/, viewmodels/, écrans)
+    models/              # data and business logic (Quest, UserRole, validators…)
+    viewmodels/          # ChangeNotifiers (AuthViewModel, MapLocationViewModel…)
+    views/               # screens (auth/, legal/, map, quests, profile…)
+    widgets/             # shared reusable widgets
+    services/            # Supabase, auth, quests, location, permissions, analytics
+    navigation/          # go_router, redirects, screen-view tracking
+    constants/           # AppStrings, AppColors, legal texts
+frontend/test/           # tests (models/, viewmodels/, screens)
 ```
 
-- Les ViewModels partagés sont exposés en singletons de module (ex. `authViewModel`, `analyticsConsentViewModel`).
-- Le code propre à une plateforme utilise des imports conditionnels : `xxx.dart` + `xxx_web.dart` + `xxx_non_web.dart` (voir `permission_service*` et `analytics_sdk_loader*`).
-- Les redirections de `app_router.dart` s'appliquent dans cet ordre : réinitialisation du mot de passe → choix du consentement analytics → pages publiques → connexion → rôles. Garder cet ordre en ajoutant une route protégée.
-- Les dossiers `android/`, `ios/`, `macos/`, `linux/` et `windows/` sont des restes du template Flutter : ce ne sont pas des cibles, ne pas les modifier.
-- `services/data/mock_data.dart` contient des données factices d'avant l'intégration Supabase : ne pas s'en servir pour de nouvelles fonctionnalités.
+- Shared ViewModels are exposed as module-level singletons (e.g. `authViewModel`, `analyticsConsentViewModel`).
+- Platform-specific code uses conditional imports: `xxx.dart` + `xxx_web.dart` + `xxx_non_web.dart` (see `permission_service*` and `analytics_sdk_loader*`).
+- Redirects in `app_router.dart` apply in this order: password reset → analytics consent choice → public pages → login → roles. Keep this order when adding a protected route.
+- The `android/`, `ios/`, `macos/`, `linux/` and `windows/` folders are leftovers from the Flutter template: they are not targets, do not edit them.
+- `services/data/mock_data.dart` holds fake data from before the Supabase integration: do not use it for new features.
 
-Avant d'ajouter un fichier, vérifier si la couche existe déjà et placer le code au bon endroit plutôt que de créer une structure parallèle.
+Before adding a new file, check whether the layer already exists and put the code in the right place rather than creating a parallel structure.
 
-## Conventions de code
+## Code conventions
 
-- **Nommage :** chaque variable, paramètre, fonction ou classe a un nom explicite qui reflète son rôle. Pas d'abréviations obscures ni de noms génériques (`data`, `tmp`, `x`, `val`, `res`), sauf portée triviale (compteur de boucle `i`). Préférer un nom un peu plus long mais clair.
-- **Commentaires et textes :** en français.
-- **Imports :** imports de package uniquement (`package:traveltrack/src/...`).
+- **Naming:** every variable, parameter, function or class name must be explicit and clearly reflect its role. No obscure abbreviations or generic names (`data`, `tmp`, `x`, `val`, `res`) except for trivial scope (loop counter `i`). Prefer a slightly longer but clear name.
+- **Language:** code comments and user-facing text are written in French.
+- **Imports:** package imports only (`package:traveltrack/src/...`).
 
-## À toujours faire
+## Always Do
 
-- **Gérer explicitement les états chargement / erreur / succès dans l'UI.** Tout écran qui dépend de données asynchrones affiche ces trois états : pas d'échec silencieux, pas de spinner infini.
-- **Effacer l'erreur dès que l'utilisateur corrige.** Quand l'utilisateur modifie un champ ou relance une action en erreur, réinitialiser l'état d'erreur associé.
-- **Gérer les erreurs de toute méthode asynchrone** (`try/catch`, `.catchError`…). Aucune exception non gérée ne doit atteindre l'utilisateur.
-- **Chercher dans `lib/src/widgets/` avant de créer un widget.** Réutiliser ou étendre plutôt que dupliquer.
-- **Extraire un widget réutilisable** dès qu'un même motif d'UI apparaît deux fois.
-- **Passer par les services existants** : `supabase` (client unique), `AnalyticsService.instance`, `LocationService`, `PermissionService`.
-- **Respecter les RLS Supabase** : toute nouvelle table ou politique est accompagnée d'un script SQL numéroté dans `backend/supabase/`.
+- **Handle loading, error, and success states explicitly in the UI.** Every screen that depends on async data must visibly represent all three states — no silent failures, no infinite spinners.
+- **Clear error state on user input.** As soon as the user starts correcting a field or retries an action that errored, reset the associated error state.
+- **Wrap async methods in proper error handling** (`try/catch`, `.catchError`…). Never let an unhandled exception reach the user.
+- **Check `lib/src/widgets/` before creating a widget.** Reuse or extend before duplicating.
+- **Extract a reusable widget** whenever the same UI pattern appears more than once.
+- **Go through existing services:** `supabase` (single client), `AnalyticsService.instance`, `LocationService`, `PermissionService`.
+- **Respect Supabase RLS:** every new table or policy comes with a numbered SQL script in `backend/supabase/`.
 
-## À ne jamais faire
+## Never Do
 
-- **Pas de texte en dur dans l'UI.** Tout texte visible passe par `AppStrings` (`lib/src/constants/app_strings.dart`), ou un fichier de constantes dédié du même dossier.
-- **Pas de couleur en dur.** Les couleurs viennent de `AppColors` (`lib/src/constants/app_colors.dart`) ou du thème défini dans `main.dart` ; jamais de `Color(0x…)` ni de `Colors.xxx` dans un widget.
-- **Pas de `print()` / `debugPrint()` / `console.log()`.** Journaliser avec `developer.log` (`dart:developer`) en indiquant `name`, `error` et `stackTrace`, comme dans `AnalyticsService`.
-- **Pas d'imports relatifs** (ex. `../models/quest.dart`).
-- **Pas de commentaire `TODO` dans une PR.** Terminer le travail, ouvrir un ticket, ou laisser le code hors de la PR.
-- **Pas de logique dupliquée entre fichiers.** Extraire une fonction, un widget ou un service partagé.
-- **Pas de clé service role ni de secret côté front**, et pas de `.env` commité.
-- **Pas de données personnelles dans PostHog** (email, nom, position GPS, photo).
+- **No hardcoded strings in the UI.** All user-facing text goes through `AppStrings` (`lib/src/constants/app_strings.dart`), or a dedicated constants file in the same folder.
+- **No hardcoded colors.** Colors come from `AppColors` (`lib/src/constants/app_colors.dart`) or the theme defined in `main.dart`; never `Color(0x…)` or `Colors.xxx` inside a widget.
+- **No `print()` / `debugPrint()` / `console.log()`.** Log with `developer.log` (`dart:developer`), passing `name`, `error` and `stackTrace`, as `AnalyticsService` does.
+- **No relative imports** (e.g. `../models/quest.dart`).
+- **No `TODO` comments in pull requests.** Finish the work, open a ticket, or leave the code out of the PR.
+- **No duplicated logic across files.** Extract a shared function, widget or service instead.
+- **No service role key or secret in the frontend**, and no committed `.env`.
+- **No personal data in PostHog** (email, name, GPS position, photo).
 
-## Avant d'ouvrir une PR
+## Before Opening a PR
 
-- [ ] `flutter analyze` sans erreur et `flutter test` au vert
-- [ ] Aucun `print` / `debugPrint` / `console.log` dans le diff
-- [ ] Aucun commentaire `TODO` dans le diff
-- [ ] Aucun texte ni couleur en dur ajouté
-- [ ] Toutes les nouvelles méthodes asynchrones gèrent leurs erreurs
-- [ ] États chargement / erreur / succès couverts dans l'UI nouvelle ou modifiée
-- [ ] Aucun import relatif ajouté
-- [ ] `lib/src/widgets/` vérifié avant d'ajouter un widget
-- [ ] Aucune logique dupliquée depuis un autre fichier
-- [ ] Changement de schéma Supabase → script SQL numéroté ajouté dans `backend/supabase/`
-- [ ] Nouvel événement analytics → déclaré dans `AnalyticsEvents`, sans donnée personnelle
+- [ ] `flutter analyze` has no errors and `flutter test` passes
+- [ ] No `print` / `debugPrint` / `console.log` in the diff
+- [ ] No `TODO` comments in the diff
+- [ ] No hardcoded strings or colors introduced
+- [ ] All new async methods have error handling
+- [ ] Loading/error/success states covered in any new/changed UI
+- [ ] No relative imports introduced
+- [ ] Checked `lib/src/widgets/` before adding new widgets
+- [ ] No logic duplicated from another file
+- [ ] Supabase schema change → numbered SQL script added in `backend/supabase/`
+- [ ] New analytics event → declared in `AnalyticsEvents`, with no personal data
 
-## Commandes
+## Commands
 
 ```bash
-# Front (depuis frontend/)
-cp .env.example .env          # puis renseigner SUPABASE_URL et SUPABASE_ANON_KEY
-flutter pub get               # installer les dépendances
-flutter run -d chrome         # lancer l'app web en local
-flutter test                  # lancer les tests
+# Frontend (from frontend/)
+cp .env.example .env          # then fill in SUPABASE_URL and SUPABASE_ANON_KEY
+flutter pub get               # install dependencies
+flutter run -d chrome         # run the web app locally
+flutter test                  # run tests
 flutter analyze               # lint
-dart format lib test          # formater
-flutter build web --release   # build de production (sortie : build/web)
+dart format lib test          # format
+flutter build web --release   # production build (output: build/web)
 
-# API (depuis backend/)
+# API (from backend/)
 npm install
-npm run dev                   # serveur avec rechargement (nodemon)
+npm run dev                   # dev server with reload (nodemon)
 npm test                      # tests (node --test)
 ```
 
-## Notes pour Claude
+## Notes for Claude
 
-- En modifiant une vue, ne pas y ajouter de logique métier : la déplacer dans le ViewModel.
-- Pour un nouvel écran, créer ensemble le modèle, la vue et le ViewModel si besoin, déclarer la route dans `app_router.dart` et ajouter ses textes dans `AppStrings`.
-- En cas de doute sur l'emplacement d'une UI partagée, la mettre dans `lib/src/widgets/` avec un nom descriptif et réutilisable (pas lié à une seule fonctionnalité).
-- Signaler les violations de ces règles rencontrées en travaillant à proximité, plutôt que de les laisser passer en silence.
+- When editing a View, don't add business logic — push it to the ViewModel.
+- When adding a new screen, create the model, view and ViewModel together as needed, declare the route in `app_router.dart` and add its strings to `AppStrings`.
+- When in doubt about where shared UI belongs, put it in `lib/src/widgets/` with a descriptive, reusable name (not tied to one feature).
+- Flag any existing violations of these rules encountered while working nearby, rather than silently leaving them.
