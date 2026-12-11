@@ -73,7 +73,7 @@ final GoRouter appRouter = GoRouter(
     if (!loggedIn && !loggingIn) return '/auth/login';
     if (loggedIn && loggingIn) return '/map';
     if (state.matchedLocation == '/admin/quests/new' &&
-        !authViewModel.isAdmin) {
+        !authViewModel.canCreateQuests) {
       return '/quests';
     }
     return null;

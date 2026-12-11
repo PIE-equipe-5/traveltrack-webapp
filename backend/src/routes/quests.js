@@ -3,6 +3,7 @@ const multer = require('multer');
 
 const supabase = require('../lib/supabase');
 const requireAdmin = require('../middleware/requireAdmin');
+const requireQuestCreator = require('../middleware/requireQuestCreator');
 const { distanceInMeters, isValidLatitude, isValidLongitude } = require('../lib/distance');
 const { detectImageType } = require('../lib/imageType');
 const { parseQuestStepInput } = require('../lib/questStepInput');
@@ -158,7 +159,7 @@ router.get('/', async (req, res) => {
 // Chaque étape : { title, description, lat, lng, validation_radius_meters? }, dans
 // l'ordre de la roadmap. Si les étapes ne peuvent pas être enregistrées, la quête
 // est supprimée pour ne pas la laisser sans roadmap.
-router.post('/', requireAdmin, async (req, res) => {
+router.post('/', requireQuestCreator, async (req, res) => {
   const stepInputs = req.body?.steps ?? [];
   if (!Array.isArray(stepInputs)) {
     return res.status(400).json({ error: 'Les étapes doivent être une liste' });
