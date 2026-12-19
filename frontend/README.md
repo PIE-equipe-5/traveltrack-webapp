@@ -7,7 +7,7 @@ The map style is defined in `assets/map_style.json`. It shows roads, street and 
 ## Getting started
 
 ```bash
-cp .env.example .env   # fill in your Supabase credentials + API URL
+cp .env.example .env   # fill in your Supabase credentials
 flutter pub get
 flutter run
 ```

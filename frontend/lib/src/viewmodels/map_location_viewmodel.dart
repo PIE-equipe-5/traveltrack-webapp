@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:traveltrack/src/models/user_location.dart';
 import 'package:traveltrack/src/services/location_service.dart';
 import 'package:traveltrack/src/services/permission_service.dart';
@@ -72,6 +73,25 @@ class MapLocationViewModel extends ChangeNotifier {
 
   UserLocation? _currentLocation;
   UserLocation? get currentLocation => _currentLocation;
+
+  double? distanceInMetersTo({
+    required double latitude,
+    required double longitude,
+  }) {
+    final location = currentLocation;
+    if (status != UserLocationStatus.tracking || location == null) return null;
+    final distance = Geolocator.distanceBetween(
+      location.latitude,
+      location.longitude,
+      latitude,
+      longitude,
+    );
+    if (!distance.isFinite) {
+      debugPrint('Impossible de calculer la distance de la quête.');
+      return null;
+    }
+    return distance;
+  }
 
   bool _isFollowingUser = false;
   bool get isFollowingUser => _isFollowingUser;
