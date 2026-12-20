@@ -3,14 +3,22 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:traveltrack/src/constants/app_colors.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
+import 'package:traveltrack/src/models/finished_quest.dart';
+import 'package:traveltrack/src/models/quest.dart';
 import 'package:traveltrack/src/viewmodels/analytics_consent_viewmodel.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
+import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
 import 'package:traveltrack/src/widgets/analytics_consent_tile.dart';
+import 'package:traveltrack/src/widgets/quest_image.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.auth});
+  const ProfileScreen({super.key, this.auth, this.questHistory});
 
   final AuthViewModel? auth;
+
+  /// Quêtes réussies ; le singleton de l'app par défaut.
+  final QuestHistoryViewModel? questHistory;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -23,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   late final TabController _tabController;
   late final Stream<User?> _userChanges;
   late final AuthViewModel _auth;
+  late final QuestHistoryViewModel _questHistory;
   bool _isSigningOut = false;
 
   @override
@@ -30,6 +39,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _auth = widget.auth ?? authViewModel;
+    _questHistory = widget.questHistory ?? questHistoryViewModel;
+    // Rafraîchit à l'ouverture du profil (une quête a pu être réussie ailleurs).
+    if (_questHistory.hasLoaded) unawaited(_questHistory.refresh());
     _userChanges = _auth.authStateChanges.map((state) => state.session?.user);
   }
 
@@ -86,7 +98,13 @@ class _ProfileScreenState extends State<ProfileScreen>
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _ProfileHeader(user: user)),
-              const SliverToBoxAdapter(child: _StatsSection()),
+              SliverToBoxAdapter(
+                child: ListenableBuilder(
+                  listenable: _questHistory,
+                  builder: (context, _) =>
+                      _StatsSection(questHistory: _questHistory),
+                ),
+              ),
               const SliverToBoxAdapter(
                 child: _UnavailableSection(title: 'Progression par pays'),
               ),
@@ -106,16 +124,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                   height: _tabContentHeight,
                   child: TabBarView(
                     controller: _tabController,
-                    children: const [
-                      _UnavailableTab(
-                        icon: Icons.explore_outlined,
-                        message:
-                            'Les quêtes de ton profil ne sont pas encore disponibles.',
+                    children: [
+                      ListenableBuilder(
+                        listenable: _questHistory,
+                        builder: (context, _) =>
+                            _FinishedQuestsTab(questHistory: _questHistory),
                       ),
-                      _UnavailableTab(
+                      const _UnavailableTab(
                         icon: Icons.photo_library_outlined,
-                        message:
-                            'Les photos de ton profil ne sont pas encore disponibles.',
+                        message: AppStrings.profilePhotosUnavailable,
                       ),
                     ],
                   ),
@@ -207,34 +224,54 @@ class _DefaultAvatar extends StatelessWidget {
 }
 
 class _StatsSection extends StatelessWidget {
-  const _StatsSection();
+  const _StatsSection({required this.questHistory});
+
+  final QuestHistoryViewModel questHistory;
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final summary = questHistory.summary;
+    final isWaitingForFirstLoad =
+        questHistory.isLoading && !questHistory.hasLoaded;
+    final error = questHistory.error;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.grey[300]!),
-          bottom: BorderSide(color: Colors.grey[300]!),
+          top: BorderSide(color: colorScheme.outlineVariant),
+          bottom: BorderSide(color: colorScheme.outlineVariant),
         ),
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: const [
-              _StatItem(label: 'Quêtes'),
-              _StatItem(label: 'Pays'),
-              _StatItem(label: 'Amis'),
-              _StatItem(label: 'Followers'),
+            children: [
+              _StatItem(
+                label: AppStrings.profileFinishedQuests,
+                value: questHistory.hasLoaded
+                    ? '${summary.finishedQuestCount}'
+                    : null,
+                isLoading: isWaitingForFirstLoad,
+              ),
+              _StatItem(
+                label: AppStrings.profileExperience,
+                value: questHistory.hasLoaded
+                    ? '${summary.totalExperience}'
+                    : null,
+                isLoading: isWaitingForFirstLoad,
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Statistiques non disponibles',
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-          ),
+          if (error != null) ...[
+            const SizedBox(height: 8),
+            Text(error, style: TextStyle(color: colorScheme.error)),
+            TextButton(
+              onPressed: questHistory.isLoading ? null : questHistory.refresh,
+              child: const Text(AppStrings.questRetry),
+            ),
+          ],
         ],
       ),
     );
@@ -242,25 +279,115 @@ class _StatsSection extends StatelessWidget {
 }
 
 class _StatItem extends StatelessWidget {
-  const _StatItem({required this.label});
+  const _StatItem({
+    required this.label,
+    required this.value,
+    required this.isLoading,
+  });
 
   final String label;
 
+  /// `null` tant que la valeur n'est pas connue.
+  final String? value;
+  final bool isLoading;
+
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: [
-        const Text(
-          '—',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppColors.orange,
+        SizedBox(
+          height: 30,
+          child: Center(
+            child: isLoading
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
+                    value ?? AppStrings.profileStatUnknown,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.orange,
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: 4),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+        ),
       ],
+    );
+  }
+}
+
+/// Mur des quêtes réussies, de la plus récente à la plus ancienne.
+class _FinishedQuestsTab extends StatelessWidget {
+  const _FinishedQuestsTab({required this.questHistory});
+
+  final QuestHistoryViewModel questHistory;
+
+  @override
+  Widget build(BuildContext context) {
+    final finishedQuests = questHistory.summary.finishedQuests;
+    if (finishedQuests.isEmpty) {
+      if (questHistory.isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (questHistory.error != null) {
+        return _UnavailableTab(
+          icon: Icons.cloud_off_outlined,
+          message: questHistory.error!,
+        );
+      }
+      return const _UnavailableTab(
+        icon: Icons.explore_outlined,
+        message: AppStrings.profileNoFinishedQuest,
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      itemCount: finishedQuests.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) =>
+          _FinishedQuestTile(finishedQuest: finishedQuests[index]),
+    );
+  }
+}
+
+class _FinishedQuestTile extends StatelessWidget {
+  const _FinishedQuestTile({required this.finishedQuest});
+
+  final FinishedQuest finishedQuest;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: QuestImage(
+          imageUrl: finishedQuest.imageUrl,
+          width: 48,
+          height: 48,
+        ),
+      ),
+      title: Text(finishedQuest.title),
+      subtitle: Text(
+        '${finishedQuest.category.label} · '
+        '${AppStrings.profileQuestFinishedOn(finishedQuest.finishedAt)}',
+      ),
+      trailing: Text(
+        AppStrings.questExperienceEarned(finishedQuest.experience),
+        style: TextStyle(
+          color: colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
   }
 }
@@ -317,8 +444,8 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
         indicatorColor: AppColors.orange,
         indicatorWeight: 3,
         tabs: const [
-          Tab(text: 'Quêtes'),
-          Tab(text: 'Photos'),
+          Tab(text: AppStrings.profileQuestsTab),
+          Tab(text: AppStrings.profilePhotosTab),
         ],
       ),
     );

@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/services/auth_service.dart';
+import 'package:traveltrack/src/services/quest_history_service.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
+import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
 import 'package:traveltrack/src/views/profile_screen.dart';
 
 class _FakeAuthService extends AuthService {
@@ -30,6 +33,29 @@ class _FakeAuthService extends AuthService {
   }
 }
 
+/// Historique sans réseau : le joueur « 1 » a réussi une quête, les autres
+/// aucune.
+QuestHistoryViewModel _questHistory(_FakeAuthService service) =>
+    QuestHistoryViewModel(
+      service: QuestHistoryService(
+        rpc: (_) async => service.user?.id == '1'
+            ? [
+                {
+                  'quest_id': 'quest-1',
+                  'title': 'Sur les pas de Victor Hugo',
+                  'category': 'histoire',
+                  'xp': 120,
+                  'image_url': null,
+                  'status': 'location_verified',
+                  'finished_at': '2026-12-20T17:30:00Z',
+                },
+              ]
+            : <Map<String, dynamic>>[],
+      ),
+      currentUserId: () => service.user?.id,
+      authChanges: service.changes.stream,
+    );
+
 User _user(String id, String email, Map<String, dynamic>? metadata) => User(
   id: id,
   email: email,
@@ -49,16 +75,26 @@ void main() {
         'last_name': 'Martin',
       });
     final auth = AuthViewModel(authService: service);
+    final questHistory = _questHistory(service);
     addTearDown(() async {
+      questHistory.dispose();
       auth.dispose();
       await service.changes.close();
     });
 
-    await tester.pumpWidget(MaterialApp(home: ProfileScreen(auth: auth)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(auth: auth, questHistory: questHistory),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Alice Martin'), findsOneWidget);
     expect(find.text('alice@example.com'), findsOneWidget);
     expect(find.text('Yacine B.'), findsNothing);
-    expect(find.text('Statistiques non disponibles'), findsOneWidget);
+    expect(find.text(AppStrings.profileFinishedQuests), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('Sur les pas de Victor Hugo'), findsOneWidget);
 
     service.setUser(_user('2', 'bob@example.com', {'full_name': 'Bob Dupont'}));
     await tester.pumpAndSettle();

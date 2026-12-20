@@ -7,6 +7,7 @@ import '../models/quest.dart';
 import '../services/quest_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/map_location_viewmodel.dart';
+import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
 import '../widgets/quest_card.dart';
 
 class QuestListScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _QuestListScreenState extends State<QuestListScreen> {
     _selectedCategory = QuestCategory.all;
     _sortType = SortType.distance;
     _locationViewModel.addListener(_onLocationChanged);
+    questHistoryViewModel.addListener(_onQuestHistoryChanged);
     _locationViewModel.startTrackingIfAlreadyAllowed();
     QuestService.changes.addListener(_loadQuests);
     _loadQuests();
@@ -41,11 +43,16 @@ class _QuestListScreenState extends State<QuestListScreen> {
   void dispose() {
     QuestService.changes.removeListener(_loadQuests);
     _locationViewModel.removeListener(_onLocationChanged);
+    questHistoryViewModel.removeListener(_onQuestHistoryChanged);
     _locationViewModel.dispose();
     super.dispose();
   }
 
   void _onLocationChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onQuestHistoryChanged() {
     if (mounted) setState(() {});
   }
 
@@ -198,6 +205,9 @@ class _QuestListScreenState extends State<QuestListScreen> {
                       return QuestCard(
                         quest: filtered[index],
                         distanceKm: _distanceKm(filtered[index]),
+                        isFinished: questHistoryViewModel.isQuestFinished(
+                          filtered[index].id,
+                        ),
                       );
                     },
                   ),

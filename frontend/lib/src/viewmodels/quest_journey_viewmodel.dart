@@ -8,12 +8,14 @@ import 'package:traveltrack/src/models/quest_progress.dart';
 import 'package:traveltrack/src/models/user_location.dart';
 import 'package:traveltrack/src/services/quest_progress_service.dart';
 import 'package:traveltrack/src/services/supabase_client.dart';
+import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
 
 class QuestJourneyViewModel extends ChangeNotifier {
   QuestJourneyViewModel({
     QuestProgressService? service,
     String? Function()? currentUserId,
     Stream<AuthState>? authChanges,
+    this.onQuestFinished,
   }) : _service = service ?? QuestProgressService(),
        _currentUserId = currentUserId ?? (() => supabase.auth.currentUser?.id) {
     _authSubscription = (authChanges ?? supabase.auth.onAuthStateChange).listen(
@@ -33,6 +35,9 @@ class QuestJourneyViewModel extends ChangeNotifier {
   }
 
   final QuestProgressService _service;
+
+  /// Appelé quand une validation fait passer la quête en « réussie ».
+  final VoidCallback? onQuestFinished;
   final String? Function() _currentUserId;
   late final StreamSubscription<AuthState> _authSubscription;
   QuestProgress? _activeProgress;
@@ -102,7 +107,7 @@ class QuestJourneyViewModel extends ChangeNotifier {
     Future<UserLocation?> Function() requestLocation,
   ) async {
     final progress = _activeProgress;
-    if (progress == null || _isLoading || _isValidationFinished(progress)) {
+    if (progress == null || _isLoading || progress.status.isFinished) {
       return;
     }
     final revision = _revision;
@@ -127,7 +132,7 @@ class QuestJourneyViewModel extends ChangeNotifier {
 
   Future<void> verify(UserLocation? location) async {
     final progress = _activeProgress;
-    if (progress == null || _isLoading || _isValidationFinished(progress)) {
+    if (progress == null || _isLoading || progress.status.isFinished) {
       return;
     }
     if (location == null) {
@@ -147,6 +152,7 @@ class QuestJourneyViewModel extends ChangeNotifier {
         return;
       }
       _activeProgress = refreshed;
+      if (refreshed.status.isFinished) onQuestFinished?.call();
     } on QuestProgressException catch (error) {
       if (revision == _revision) _error = error.message;
     } catch (error, stackTrace) {
@@ -165,11 +171,6 @@ class QuestJourneyViewModel extends ChangeNotifier {
     }
   }
 
-  /// Position déjà vérifiée ou quête terminée : plus rien à valider au GPS.
-  bool _isValidationFinished(QuestProgress progress) =>
-      progress.status == QuestProgressStatus.locationVerified ||
-      progress.status == QuestProgressStatus.completed;
-
   @override
   void dispose() {
     _revision++;
@@ -178,4 +179,6 @@ class QuestJourneyViewModel extends ChangeNotifier {
   }
 }
 
-final questJourneyViewModel = QuestJourneyViewModel();
+final questJourneyViewModel = QuestJourneyViewModel(
+  onQuestFinished: () => unawaited(questHistoryViewModel.refresh()),
+);

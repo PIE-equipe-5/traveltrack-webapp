@@ -62,9 +62,26 @@ abstract final class AppStrings {
   static const questValidateLocation = 'Valider ma position';
   static const questLocationUnavailable =
       'Active la localisation et attends une position avant de valider.';
-  static const questLocationVerified =
-      'Position vérifiée. La validation par photo sera disponible prochainement.';
-  static const questCompleted = 'Quête terminée';
+  static const questSucceeded = 'Quête réussie !';
+  static String questExperienceEarned(int experience) =>
+      '+$experience XP gagnés';
+  static const questFinish = 'Terminer';
+  static const questFinishedBadge = 'Réussie';
+  static const questHistoryLoadError = 'Impossible de charger tes quêtes réussies.';
+
+  // Profil : progression
+  static const profileFinishedQuests = 'Quêtes réussies';
+  static const profileExperience = 'XP gagnés';
+  static const profileStatUnknown = '—';
+  static const profileQuestsTab = 'Quêtes';
+  static const profilePhotosTab = 'Photos';
+  static const profileNoFinishedQuest =
+      'Tu n’as pas encore réussi de quête. Lance-toi depuis la carte !';
+  static const profilePhotosUnavailable =
+      'Les photos de ton profil ne sont pas encore disponibles.';
+  static String profileQuestFinishedOn(DateTime finishedAt) =>
+      'Réussie le ${finishedAt.day.toString().padLeft(2, '0')}/'
+      '${finishedAt.month.toString().padLeft(2, '0')}/${finishedAt.year}';
   static const questNoSteps = 'Rejoins le lieu de la quête.';
   static const questProgressError = 'Impossible de charger la progression.';
   static const questSessionExpired =
