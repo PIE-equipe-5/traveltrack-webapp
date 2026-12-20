@@ -166,7 +166,12 @@ policies combine with OR, so any other INSERT policy or grant for
 `anon`/`authenticated` may allow writes by plain users and must be reviewed
 separately. Enabling RLS can affect other clients.
 
-Enter latitude and longitude separately from the address; the app does not
-geocode it. The optional image field accepts an HTTP(S) URL, not a file upload.
+The start address and each step are placed with an address search that
+suggests addresses and places as you type (French government geocoding API,
+IGN Géoplateforme `https://data.geopf.fr/geocodage/search/`: free, no API key,
+France only; only the typed text is sent). Picking a suggestion fills the
+latitude and longitude, which can then be adjusted by tapping the small map,
+with the "Use my location" button, or by editing the fields. The optional
+image field accepts an HTTP(S) URL, not a file upload.
 Quests without an image use the default Picsum image
 `https://picsum.photos/seed/eiffel/400/300`, which requires network access.

@@ -1,14 +1,31 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:traveltrack/src/constants/app_strings.dart';
+import 'package:traveltrack/src/models/coordinates.dart';
 import 'package:traveltrack/src/models/quest.dart';
 import 'package:traveltrack/src/services/quest_service.dart';
 import 'package:traveltrack/src/viewmodels/add_quest_viewmodel.dart';
+import 'package:traveltrack/src/widgets/quest_location_picker.dart';
+import 'package:traveltrack/src/widgets/vector_map_background.dart';
 
 class AddQuestScreen extends StatefulWidget {
-  const AddQuestScreen({super.key, this.createQuest});
+  const AddQuestScreen({
+    super.key,
+    this.createQuest,
+    this.createLocationPicker,
+    this.mapBackground = const VectorMapBackground(),
+  });
 
   final Future<void> Function(NewQuest)? createQuest;
+
+  /// Crée l'état de chaque sélecteur de lieu ; remplaçable dans les tests.
+  final LocationPickerFactory? createLocationPicker;
+
+  /// Fond des cartes de sélection ; remplaçable dans les tests.
+  final Widget mapBackground;
 
   @override
   State<AddQuestScreen> createState() => _AddQuestScreenState();
@@ -16,7 +33,11 @@ class AddQuestScreen extends StatefulWidget {
 
 class _AddQuestScreenState extends State<AddQuestScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _viewModel = AddQuestViewModel();
+  late final AddQuestViewModel _viewModel = AddQuestViewModel(
+    createLocationPicker: widget.createLocationPicker,
+  );
+  final _stepLocationControllers =
+      <QuestStepDraft, _StepLocationControllers>{};
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _xp = TextEditingController(text: '0');
@@ -33,12 +54,17 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
   void initState() {
     super.initState();
     _viewModel.addListener(_clearError);
+    _viewModel.addListener(_releaseRemovedStepControllers);
   }
 
   @override
   void dispose() {
     _viewModel.removeListener(_clearError);
+    _viewModel.removeListener(_releaseRemovedStepControllers);
     _viewModel.dispose();
+    for (final controllers in _stepLocationControllers.values) {
+      controllers.dispose();
+    }
     for (final controller in [
       _title,
       _description,
@@ -58,22 +84,66 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
     if (_error != null) setState(() => _error = null);
   }
 
+  _StepLocationControllers _controllersFor(QuestStepDraft step) =>
+      _stepLocationControllers.putIfAbsent(
+        step,
+        () => _StepLocationControllers(step),
+      );
+
+  /// Libère les champs des étapes supprimées, une fois leurs widgets retirés.
+  void _releaseRemovedStepControllers() {
+    final removedSteps = _stepLocationControllers.keys
+        .where((step) => !_viewModel.steps.contains(step))
+        .toList();
+    for (final step in removedSteps) {
+      final controllers = _stepLocationControllers.remove(step)!;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => controllers.dispose(),
+      );
+    }
+  }
+
+  /// Point de départ de la quête, pour centrer les cartes des étapes.
+  LatLng _questCenterOrDefault() {
+    final latitude = Coordinates.parse(_latitude.text);
+    final longitude = Coordinates.parse(_longitude.text);
+    if (latitude == null ||
+        longitude == null ||
+        !Coordinates.isValidLatitude(latitude) ||
+        !Coordinates.isValidLongitude(longitude)) {
+      return QuestLocationPicker.defaultMapCenter;
+    }
+    return LatLng(latitude, longitude);
+  }
+
   String? _required(String? value) => value == null || value.trim().isEmpty
-      ? 'Ce champ est obligatoire.'
+      ? AppStrings.questFormRequired
       : null;
 
   String? _coordinate(String? value, double min, double max) {
-    final number = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
-    if (number == null || !number.isFinite || number < min || number > max) {
-      return 'Saisis un nombre entre $min et $max.';
+    final number = Coordinates.parse(value ?? '');
+    if (number == null || number < min || number > max) {
+      return AppStrings.questFormCoordinateRange(min, max);
     }
     return null;
   }
 
+  String? _latitudeValidator(String? value) => _coordinate(
+    value,
+    Coordinates.minimumLatitude,
+    Coordinates.maximumLatitude,
+  );
+
+  String? _longitudeValidator(String? value) => _coordinate(
+    value,
+    Coordinates.minimumLongitude,
+    Coordinates.maximumLongitude,
+  );
+
   String? _integer(String? value, {required int min}) {
     final number = int.tryParse((value ?? '').trim());
     if (number == null || number < min || number > 2147483647) {
-      return 'Saisis un entier entre $min et 2147483647.';
+      return AppStrings.questFormIntegerRange(min);
     }
     return null;
   }
@@ -85,7 +155,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
     if (uri == null ||
         (uri.scheme != 'https' && uri.scheme != 'http') ||
         uri.host.isEmpty) {
-      return 'Saisis une URL HTTP ou HTTPS valide.';
+      return AppStrings.questFormInvalidImageUrl;
     }
     return null;
   }
@@ -105,20 +175,24 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
       xp: int.parse(_xp.text.trim()),
       imageUrl: imageUrl.isEmpty ? null : imageUrl,
       startAddress: _address.text.trim(),
-      lat: double.parse(_latitude.text.trim().replaceAll(',', '.')),
-      lng: double.parse(_longitude.text.trim().replaceAll(',', '.')),
+      lat: Coordinates.parse(_latitude.text)!,
+      lng: Coordinates.parse(_longitude.text)!,
       validationRadiusMeters: int.parse(_radius.text.trim()),
       steps: _viewModel.steps.map((step) => step.toQuestStep()).toList(),
     );
     try {
       await (widget.createQuest ?? QuestService.createQuest)(quest);
     } catch (error, stackTrace) {
-      debugPrint('Impossible de créer la quête : $error\n$stackTrace');
+      developer.log(
+        'Impossible de créer la quête',
+        name: 'AddQuestScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (mounted) {
         setState(() {
           _isSaving = false;
-          _error =
-              'Impossible d’ajouter la quête. Vérifie tes droits et réessaie.';
+          _error = AppStrings.questFormSaveError;
         });
       }
       return;
@@ -129,7 +203,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Quête ajoutée avec succès.')));
+    ).showSnackBar(const SnackBar(content: Text(AppStrings.questFormSaved)));
     if (context.canPop()) {
       context.pop();
     } else {
@@ -142,7 +216,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
     return PopScope(
       canPop: !_isSaving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Ajouter une quête')),
+        appBar: AppBar(title: const Text(AppStrings.addQuestScreenTitle)),
         body: Form(
           key: _formKey,
           onChanged: _clearError,
@@ -153,13 +227,17 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
               children: [
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Titre *'),
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.questFormTitle,
+                  ),
                   validator: _required,
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<QuestCategory>(
                   initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'Catégorie *'),
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.questFormCategory,
+                  ),
                   items: QuestCategory.values
                       .where((category) => category != QuestCategory.all)
                       .map(
@@ -179,14 +257,16 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 TextFormField(
                   controller: _description,
                   decoration: const InputDecoration(
-                    labelText: 'Description (facultatif)',
+                    labelText: AppStrings.questFormDescription,
                   ),
                   maxLines: 3,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _xp,
-                  decoration: const InputDecoration(labelText: 'XP *'),
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.questFormExperience,
+                  ),
                   keyboardType: TextInputType.number,
                   validator: (value) => _integer(value, min: 0),
                 ),
@@ -194,53 +274,36 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 TextFormField(
                   controller: _imageUrl,
                   decoration: const InputDecoration(
-                    labelText: 'URL de l’image (facultatif)',
+                    labelText: AppStrings.questFormImageUrl,
                   ),
                   keyboardType: TextInputType.url,
                   validator: _validateImageUrl,
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _address,
-                  decoration: const InputDecoration(
-                    labelText: 'Adresse de départ *',
-                  ),
-                  validator: _required,
+                Text(
+                  AppStrings.questFormLocationHelp,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Les coordonnées servent à placer la quête sur la carte.',
-                ),
-                TextFormField(
-                  controller: _latitude,
-                  decoration: const InputDecoration(
-                    labelText: 'Latitude *',
-                    hintText: '48.8584',
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
-                  ),
-                  validator: (value) => _coordinate(value, -90, 90),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _longitude,
-                  decoration: const InputDecoration(
-                    labelText: 'Longitude *',
-                    hintText: '2.2945',
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
-                  ),
-                  validator: (value) => _coordinate(value, -180, 180),
+                const SizedBox(height: 8),
+                QuestLocationPicker(
+                  viewModel: _viewModel.questLocationPicker,
+                  addressController: _address,
+                  latitudeController: _latitude,
+                  longitudeController: _longitude,
+                  addressLabel: AppStrings.questFormAddress,
+                  addressValidator: _required,
+                  latitudeLabel: AppStrings.questFormLatitude,
+                  longitudeLabel: AppStrings.questFormLongitude,
+                  latitudeValidator: _latitudeValidator,
+                  longitudeValidator: _longitudeValidator,
+                  enabled: !_isSaving,
+                  mapBackground: widget.mapBackground,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _radius,
                   decoration: const InputDecoration(
-                    labelText: 'Rayon de validation en mètres *',
+                    labelText: AppStrings.questFormRadius,
                   ),
                   keyboardType: TextInputType.number,
                   validator: (value) => _integer(value, min: 1),
@@ -307,39 +370,26 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                               validator: _required,
                             ),
                             const SizedBox(height: 16),
-                            TextFormField(
-                              initialValue: step.latitude,
+                            QuestLocationPicker(
+                              viewModel: step.locationPicker,
+                              addressController:
+                                  _controllersFor(step).placeSearch,
+                              latitudeController: _controllersFor(
+                                step,
+                              ).latitude,
+                              longitudeController: _controllersFor(
+                                step,
+                              ).longitude,
+                              addressLabel: AppStrings.questStepPlaceSearch,
+                              latitudeLabel: AppStrings.questStepLatitude,
+                              longitudeLabel: AppStrings.questStepLongitude,
+                              latitudeValidator: _latitudeValidator,
+                              longitudeValidator: _longitudeValidator,
                               enabled: !_isSaving,
                               autovalidateMode:
                                   AutovalidateMode.onUserInteraction,
-                              decoration: const InputDecoration(
-                                labelText: AppStrings.questStepLatitude,
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                              onChanged: (value) => step.latitude = value,
-                              validator: (value) => _coordinate(value, -90, 90),
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              initialValue: step.longitude,
-                              enabled: !_isSaving,
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              decoration: const InputDecoration(
-                                labelText: AppStrings.questStepLongitude,
-                              ),
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                              onChanged: (value) => step.longitude = value,
-                              validator: (value) =>
-                                  _coordinate(value, -180, 180),
+                              fallbackCenter: _questCenterOrDefault(),
+                              mapBackground: widget.mapBackground,
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
@@ -380,7 +430,9 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 FilledButton(
                   onPressed: _isSaving ? null : _submit,
                   child: Text(
-                    _isSaving ? 'Enregistrement...' : 'Ajouter la quête',
+                    _isSaving
+                        ? AppStrings.questFormSaving
+                        : AppStrings.questFormSubmit,
                   ),
                 ),
               ],
@@ -389,5 +441,27 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Champs de lieu d'une étape. Les coordonnées saisies sont recopiées dans
+/// le brouillon de l'étape à chaque modification.
+class _StepLocationControllers {
+  _StepLocationControllers(QuestStepDraft step)
+    : latitude = TextEditingController(text: step.latitude),
+      longitude = TextEditingController(text: step.longitude) {
+    latitude.addListener(() => step.latitude = latitude.text);
+    longitude.addListener(() => step.longitude = longitude.text);
+  }
+
+  /// Recherche de lieu : aide à placer le point, non enregistrée.
+  final TextEditingController placeSearch = TextEditingController();
+  final TextEditingController latitude;
+  final TextEditingController longitude;
+
+  void dispose() {
+    placeSearch.dispose();
+    latitude.dispose();
+    longitude.dispose();
   }
 }
