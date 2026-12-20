@@ -167,8 +167,9 @@ requires a title, description, coordinates and a positive validation radius) and
 does not grant direct access to `quest_steps`;
 [004_user_roles.sql](backend/supabase/004_user_roles.sql) replaces the
 admin-only INSERT policy of `quests_admin_insert.sql` with one allowing admins
-and editors. Note: `create_quest_with_steps` currently still only accepts the
-`admin` role. The button and route are not security boundaries: permissive
+and editors;
+[007_editor_quest_creation.sql](backend/supabase/007_editor_quest_creation.sql)
+lets `create_quest_with_steps` accept editors as well as admins. The button and route are not security boundaries: permissive
 policies combine with OR, so any other INSERT policy or grant for
 `anon`/`authenticated` may allow writes by plain users and must be reviewed
 separately. Enabling RLS can affect other clients.
