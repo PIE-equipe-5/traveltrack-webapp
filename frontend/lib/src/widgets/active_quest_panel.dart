@@ -3,6 +3,7 @@ import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/models/quest.dart';
 import 'package:traveltrack/src/models/quest_progress.dart';
 import 'package:traveltrack/src/widgets/nearby_quest_panel.dart';
+import 'package:traveltrack/src/widgets/quest_success_banner.dart';
 import 'package:traveltrack/src/widgets/quest_step_tile.dart';
 
 /// Panneau de la quête en cours, affiché en bas de la carte : étapes,
@@ -53,8 +54,7 @@ class ActiveQuestPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isVerified = progress.status == QuestProgressStatus.locationVerified;
-    final isCompleted = progress.status == QuestProgressStatus.completed;
+    final isFinished = progress.status.isFinished;
     return Material(
       color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
@@ -87,10 +87,11 @@ class ActiveQuestPanel extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        TextButton(
-                          onPressed: () => _confirmStop(context),
-                          child: const Text(AppStrings.questStop),
-                        ),
+                        if (!isFinished)
+                          TextButton(
+                            onPressed: () => _confirmStop(context),
+                            child: const Text(AppStrings.questStop),
+                          ),
                       ],
                     ),
                     Flexible(
@@ -105,22 +106,28 @@ class ActiveQuestPanel extends StatelessWidget {
                             else
                               _QuestWithoutStepsDetails(
                                 progress: progress,
-                                showDirections: !isCompleted && !isVerified,
+                                showDirections: !isFinished,
                               ),
                           ],
                         ),
                       ),
                     ),
-                    if (isCompleted)
-                      const Text(AppStrings.questCompleted)
-                    else if (isVerified)
-                      const Text(AppStrings.questLocationVerified),
+                    if (isFinished) ...[
+                      const SizedBox(height: 8),
+                      QuestSuccessBanner(experience: progress.quest.xp),
+                    ],
                     if (errorMessage != null)
                       Text(
                         errorMessage!,
                         style: TextStyle(color: theme.colorScheme.error),
                       ),
-                    if (!isVerified && !isCompleted) ...[
+                    if (isFinished) ...[
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: onStop,
+                        child: const Text(AppStrings.questFinish),
+                      ),
+                    ] else ...[
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: isVerifying ? null : onVerify,

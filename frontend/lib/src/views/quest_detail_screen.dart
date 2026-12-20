@@ -10,6 +10,7 @@ import 'package:traveltrack/src/viewmodels/map_location_viewmodel.dart';
 import 'package:traveltrack/src/viewmodels/quest_journey_viewmodel.dart';
 import 'package:traveltrack/src/widgets/quest_image.dart';
 import 'package:traveltrack/src/widgets/quest_step_tile.dart';
+import 'package:traveltrack/src/widgets/quest_success_banner.dart';
 
 class QuestDetailScreen extends StatefulWidget {
   const QuestDetailScreen({
@@ -104,8 +105,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                 }
                 final progress = snapshot.requireData;
                 final quest = progress.quest;
-                final completed =
-                    progress.status == QuestProgressStatus.completed;
+                final isFinished = progress.status.isFinished;
                 return Column(
                   children: [
                     Expanded(
@@ -238,13 +238,10 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                       ),
                                     for (final step in progress.steps)
                                       QuestStepTile(step: step),
-                                    if (progress.status ==
-                                        QuestProgressStatus.locationVerified)
-                                      const Text(
-                                        AppStrings.questLocationVerified,
-                                      ),
-                                    if (completed)
-                                      const Text(AppStrings.questCompleted),
+                                    if (isFinished) ...[
+                                      const SizedBox(height: 12),
+                                      QuestSuccessBanner(experience: quest.xp),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -253,7 +250,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                         ),
                       ),
                     ),
-                    if (!completed)
+                    if (!isFinished)
                       SafeArea(
                         top: false,
                         child: Padding(

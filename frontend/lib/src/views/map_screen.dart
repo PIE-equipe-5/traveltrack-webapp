@@ -14,6 +14,7 @@ import 'package:traveltrack/src/models/map_rotation.dart';
 import 'package:traveltrack/src/models/quest.dart';
 import 'package:traveltrack/src/services/quest_service.dart';
 import 'package:traveltrack/src/viewmodels/map_location_viewmodel.dart';
+import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
 import 'package:traveltrack/src/viewmodels/quest_journey_viewmodel.dart';
 import 'package:traveltrack/src/widgets/active_quest_panel.dart';
 import 'package:traveltrack/src/widgets/map_attribution.dart';
@@ -74,6 +75,7 @@ class _MapScreenState extends State<MapScreen>
     _activeQuestPanelStartRevision = questJourneyViewModel.startRevision;
     _initializeLocation();
     questJourneyViewModel.addListener(_onJourneyChanged);
+    questHistoryViewModel.addListener(_onQuestHistoryChanged);
     QuestService.changes.addListener(_loadQuests);
     _loadQuests();
   }
@@ -103,6 +105,7 @@ class _MapScreenState extends State<MapScreen>
   void dispose() {
     QuestService.changes.removeListener(_loadQuests);
     questJourneyViewModel.removeListener(_onJourneyChanged);
+    questHistoryViewModel.removeListener(_onQuestHistoryChanged);
     _recenterRequestSubscription?.cancel();
     _locationViewModel.removeListener(_onUserLocationStateChanged);
     if (widget.locationViewModel == null) _locationViewModel.dispose();
@@ -112,6 +115,10 @@ class _MapScreenState extends State<MapScreen>
   }
 
   void _onUserLocationStateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onQuestHistoryChanged() {
     if (mounted) setState(() {});
   }
 
@@ -275,6 +282,8 @@ class _MapScreenState extends State<MapScreen>
   List<Quest> get _filteredQuests {
     final query = _searchQuery.trim().toLowerCase();
     return _quests.where((quest) {
+      // Les quêtes déjà réussies ne sont plus proposées sur la carte.
+      if (questHistoryViewModel.isQuestFinished(quest.id)) return false;
       final matchesCategory =
           _selectedCategory == null || quest.category == _selectedCategory;
       final matchesSearch =

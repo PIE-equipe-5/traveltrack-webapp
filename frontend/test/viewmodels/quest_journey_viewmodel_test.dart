@@ -248,4 +248,25 @@ void main() {
 
     expect(requests, isEmpty);
   });
+
+  test('prévient quand une validation rend la quête réussie', () async {
+    final quest = questJson()..['steps'] = [];
+    var finishedNotificationCount = 0;
+    final viewModel = QuestJourneyViewModel(
+      service: service((functionName, _) async {
+        if (functionName == 'verify_quest_location') return null;
+        return {...quest, 'status': 'location_verified'};
+      }),
+      currentUserId: () => 'user-id',
+      authChanges: const Stream<AuthState>.empty(),
+      onQuestFinished: () => finishedNotificationCount++,
+    );
+    addTearDown(viewModel.dispose);
+    viewModel.start(QuestProgress.fromJson(quest));
+
+    await viewModel.verify(location);
+
+    expect(viewModel.activeProgress!.status.isFinished, isTrue);
+    expect(finishedNotificationCount, 1);
+  });
 }

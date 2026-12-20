@@ -109,16 +109,23 @@ in Supabase first. Its security-definer functions let authenticated users read
 all quests regardless of other RLS policies: apply it only if all quests are
 intended to be visible to all authenticated users, and review other existing
 grants and policies. Position is provided by the client and can be spoofed.
-The GPS state does not mark the quest completed: photo and AI
-verification are not available in the frontend yet. The existing backend
+Until photo validation exists, the app treats a verified location as a
+succeeded quest: it shows a success message with the XP earned, leaves the map,
+gets a "Réussie" badge in the list and appears in the profile (succeeded quest
+count, total XP and the list of succeeded quests). This history comes from
+[006_finished_quests.sql](backend/supabase/006_finished_quests.sql)
+(`get_my_finished_quests`), to apply in Supabase after 005. The database status
+stays `location_verified`, not `completed`: photo and AI verification are not
+available in the frontend yet. The existing backend
 photo-upload endpoint currently completes quests without AI validation and must
 not be treated as an AI-verified proof.
 
 The profile displays the signed-in Supabase Auth user's email, registration
 name (`first_name` and `last_name`), and, when provided by an OAuth provider,
-name and avatar. Profile statistics, badges, country progress, completed
-quests, and photos are shown as unavailable until their data sources are
-connected; the screen does not use mock values.
+name and avatar, with the number of succeeded quests, the total XP earned and
+the list of succeeded quests. Badges, country progress and photos are shown as
+unavailable until their data sources are connected; the screen does not use
+mock values.
 
 Before enabling direct access, inspect the existing `quests` grants and RLS
 policies in Supabase. Authenticated users need `SELECT` permission and a

@@ -2,15 +2,24 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../models/quest.dart';
-import '../constants/app_colors.dart';
-import 'quest_image.dart';
+import 'package:traveltrack/src/constants/app_colors.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
+import 'package:traveltrack/src/models/quest.dart';
+import 'package:traveltrack/src/widgets/quest_image.dart';
 
 class QuestCard extends StatelessWidget {
   final Quest quest;
   final double? distanceKm;
 
-  const QuestCard({required this.quest, this.distanceKm, super.key});
+  /// Quête déjà réussie par le joueur : affiche le badge « Réussie ».
+  final bool isFinished;
+
+  const QuestCard({
+    required this.quest,
+    this.distanceKm,
+    this.isFinished = false,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +81,10 @@ class QuestCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (isFinished) ...[
+                        const SizedBox(width: 8),
+                        const _FinishedBadge(),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -119,6 +132,37 @@ class QuestCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FinishedBadge extends StatelessWidget {
+  const _FinishedBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: colorScheme.primary,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check, size: 12, color: colorScheme.onPrimary),
+          const SizedBox(width: 4),
+          Text(
+            AppStrings.questFinishedBadge,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }

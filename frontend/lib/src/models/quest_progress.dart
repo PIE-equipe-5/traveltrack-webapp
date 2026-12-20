@@ -1,6 +1,15 @@
 import 'package:traveltrack/src/models/quest.dart';
 
-enum QuestProgressStatus { available, inProgress, locationVerified, completed }
+enum QuestProgressStatus {
+  available,
+  inProgress,
+  locationVerified,
+  completed;
+
+  /// Quête réussie. Tant que la validation par photo n'existe pas, une
+  /// position validée suffit.
+  bool get isFinished => this == locationVerified || this == completed;
+}
 
 class QuestStep {
   const QuestStep({
