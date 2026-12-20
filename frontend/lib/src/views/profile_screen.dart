@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:traveltrack/src/constants/app_colors.dart';
 import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/models/finished_quest.dart';
 import 'package:traveltrack/src/models/quest.dart';
+import 'package:traveltrack/src/navigation/app_router.dart';
 import 'package:traveltrack/src/viewmodels/analytics_consent_viewmodel.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
 import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
@@ -138,6 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ),
                 ),
               ),
+              const SliverToBoxAdapter(child: _LegalLinksSection()),
             ],
           );
         },
@@ -412,6 +415,44 @@ class _UnavailableSection extends StatelessWidget {
           Text(
             'Données non disponibles pour le moment.',
             style: TextStyle(color: Colors.grey[600]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Liens vers les documents légaux (conditions d'utilisation, mentions
+/// légales), accessibles à tout moment depuis le profil.
+class _LegalLinksSection extends StatelessWidget {
+  const _LegalLinksSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppStrings.profileLegalSection,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.description_outlined),
+            title: const Text(AppStrings.legalTermsOfUseLink),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(termsOfUseLocation),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.gavel_outlined),
+            title: const Text(AppStrings.legalNoticeLink),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(legalNoticeLocation),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:traveltrack/src/viewmodels/analytics_consent_viewmodel.dart';
 import 'package:traveltrack/src/views/analytics_consent_screen.dart';
 import 'package:traveltrack/src/views/auth/forgot_password_screen.dart';
 import 'package:traveltrack/src/views/auth/reset_password_screen.dart';
+import 'package:traveltrack/src/views/legal/legal_notice_screen.dart';
 import 'package:traveltrack/src/views/legal/terms_of_use_screen.dart';
 
 import '../services/supabase_client.dart';
@@ -26,8 +27,11 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Adresse de l'écran des conditions d'utilisation.
 const termsOfUseLocation = '/legal/terms';
 
+/// Adresse de l'écran des mentions légales.
+const legalNoticeLocation = '/legal/notice';
+
 /// Pages consultables avec ou sans compte (documents légaux).
-const _publicLocations = {termsOfUseLocation};
+const _publicLocations = {termsOfUseLocation, legalNoticeLocation};
 
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
@@ -110,6 +114,11 @@ final GoRouter appRouter = GoRouter(
       path: termsOfUseLocation,
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const TermsOfUseScreen(),
+    ),
+    GoRoute(
+      path: legalNoticeLocation,
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const LegalNoticeScreen(),
     ),
 
     // ===== MAIN APP ROUTES =====
