@@ -1,5 +1,6 @@
 // path: lib/src/views/map_screen.dart
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -7,19 +8,19 @@ import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:traveltrack/src/constants/app_colors.dart';
 import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/constants/location_strings.dart';
 import 'package:traveltrack/src/models/map_rotation.dart';
-import 'package:traveltrack/src/models/quest_progress.dart';
-import 'package:traveltrack/src/viewmodels/quest_journey_viewmodel.dart';
+import 'package:traveltrack/src/models/quest.dart';
+import 'package:traveltrack/src/services/quest_service.dart';
 import 'package:traveltrack/src/viewmodels/map_location_viewmodel.dart';
-import 'package:traveltrack/src/widgets/quest_step_tile.dart';
+import 'package:traveltrack/src/viewmodels/quest_journey_viewmodel.dart';
+import 'package:traveltrack/src/widgets/active_quest_panel.dart';
+import 'package:traveltrack/src/widgets/nearby_quest_panel.dart';
+import 'package:traveltrack/src/widgets/quest_image.dart';
+import 'package:traveltrack/src/widgets/quest_step_badge.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../models/quest.dart';
-import '../services/quest_service.dart';
-import '../widgets/nearby_quest_panel.dart';
-import '../widgets/quest_image.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key, this.locationViewModel});
@@ -243,9 +244,15 @@ class _MapScreenState extends State<MapScreen>
         }
         _error = null;
       });
-    } catch (e) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Impossible de charger les quêtes',
+        name: 'MapScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (mounted && version == _questLoadVersion) {
-        setState(() => _error = 'Impossible de charger les quêtes: $e');
+        setState(() => _error = AppStrings.mapQuestsLoadError);
       }
     }
   }
@@ -305,6 +312,7 @@ class _MapScreenState extends State<MapScreen>
   @override
   Widget build(BuildContext context) {
     final progress = questJourneyViewModel.activeProgress;
+    final activeQuestStartRevision = questJourneyViewModel.startRevision;
     final quests = progress == null ? _filteredQuests : [progress.quest];
     final userLatLng = _userLatLng;
     final nearbyQuests = progress != null || userLatLng == null
@@ -351,8 +359,8 @@ class _MapScreenState extends State<MapScreen>
                           point: userLatLng,
                           radius: _proximityCircleRadiusInMeters,
                           useRadiusInMeter: true,
-                          color: const Color(0x332F6FED),
-                          borderColor: const Color(0xFF2F6FED),
+                          color: AppColors.mapUserLocationHalo,
+                          borderColor: AppColors.mapUserLocation,
                           borderStrokeWidth: 1,
                         ),
                       ],
@@ -378,42 +386,7 @@ class _MapScreenState extends State<MapScreen>
                             point: LatLng(step.latitude, step.longitude),
                             width: 38,
                             height: 38,
-                            child: Semantics(
-                              label: AppStrings.questStepMarker(step.number),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: step.isCompleted
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context).colorScheme.surface,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    width: 3,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: step.isCompleted
-                                      ? Icon(
-                                          Icons.check,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onPrimary,
-                                          size: 20,
-                                        )
-                                      : Text(
-                                          '${step.number}',
-                                          style: TextStyle(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                ),
-                              ),
-                            ),
+                            child: QuestStepBadge(step: step),
                           ),
                         ),
                       // Position utilisateur
@@ -422,12 +395,13 @@ class _MapScreenState extends State<MapScreen>
                           point: userLatLng,
                           width: 14,
                           height: 14,
-                          child: const DecoratedBox(
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Color(0xFF2F6FED),
+                              color: AppColors.mapUserLocation,
                               shape: BoxShape.circle,
-                              border: Border.fromBorderSide(
-                                BorderSide(color: Colors.white, width: 2),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.surface,
+                                width: 2,
                               ),
                             ),
                           ),
@@ -484,7 +458,7 @@ class _MapScreenState extends State<MapScreen>
                     if (_error != null) ...[
                       const SizedBox(height: 10),
                       Material(
-                        color: Colors.red.shade100,
+                        color: Theme.of(context).colorScheme.errorContainer,
                         borderRadius: BorderRadius.circular(8),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -492,11 +466,15 @@ class _MapScreenState extends State<MapScreen>
                             children: [
                               Text(
                                 _error!,
-                                style: TextStyle(color: Colors.red.shade900),
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onErrorContainer,
+                                ),
                               ),
                               TextButton(
                                 onPressed: _loadQuests,
-                                child: const Text('Réessayer'),
+                                child: const Text(AppStrings.questRetry),
                               ),
                             ],
                           ),
@@ -609,198 +587,28 @@ class _MapScreenState extends State<MapScreen>
                       setState(() => _isActiveQuestPanelExpanded = true),
                   onCollapse: () =>
                       setState(() => _isActiveQuestPanelExpanded = false),
-                  child: _ActiveQuestPanel(
+                  child: ActiveQuestPanel(
                     progress: progress,
+                    isVerifying: questJourneyViewModel.isLoading,
+                    errorMessage: questJourneyViewModel.error,
                     onCollapse: () =>
                         setState(() => _isActiveQuestPanelExpanded = false),
-                    onVerify: () {
-                      if (_locationViewModel.status !=
-                          UserLocationStatus.tracking) {
-                        unawaited(_locationViewModel.onRecenterButtonPressed());
+                    onVerify: () => unawaited(
+                      questJourneyViewModel.verifyCurrentLocation(
+                        _locationViewModel.requestCurrentLocation,
+                      ),
+                    ),
+                    onStop: () {
+                      // N'arrête que la quête affichée quand le panneau a été
+                      // construit, pas une autre lancée entre-temps.
+                      if (questJourneyViewModel.startRevision ==
+                          activeQuestStartRevision) {
+                        questJourneyViewModel.stop();
                       }
-                      unawaited(
-                        questJourneyViewModel.verify(
-                          _locationViewModel.status ==
-                                  UserLocationStatus.tracking
-                              ? _locationViewModel.currentLocation
-                              : null,
-                        ),
-                      );
                     },
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActiveQuestPanel extends StatelessWidget {
-  const _ActiveQuestPanel({
-    required this.progress,
-    required this.onCollapse,
-    required this.onVerify,
-  });
-
-  final QuestProgress progress;
-  final VoidCallback onCollapse;
-  final VoidCallback onVerify;
-
-  void _confirmStop(BuildContext context) {
-    final startRevision = questJourneyViewModel.startRevision;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.questStopConfirmationTitle),
-        content: const Text(AppStrings.questStopConfirmationMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AppStrings.questStopCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              if (questJourneyViewModel.startRevision == startRevision) {
-                questJourneyViewModel.stop();
-              }
-            },
-            child: const Text(AppStrings.questStopConfirm),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isVerified = progress.status == QuestProgressStatus.locationVerified;
-    final isCompleted = progress.status == QuestProgressStatus.completed;
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      elevation: 4,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.48,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            QuestPanelDragHandle(
-              onTap: onCollapse,
-              label: AppStrings.questPanelCollapse,
-            ),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            progress.quest.title,
-                            style: theme.textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => _confirmStop(context),
-                          child: const Text(AppStrings.questStop),
-                        ),
-                      ],
-                    ),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (progress.steps.isNotEmpty)
-                              for (final step in progress.steps)
-                                QuestStepTile(step: step)
-                            else ...[
-                              if (!isCompleted && !isVerified)
-                                const Text(AppStrings.questNoSteps),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 12,
-                                children: [
-                                  Text(progress.quest.category.label),
-                                  Text(
-                                    AppStrings.questExperience(
-                                      progress.quest.xp,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (progress.quest.description
-                                  .trim()
-                                  .isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(progress.quest.description),
-                              ],
-                              if (progress.quest.startAddress
-                                  .trim()
-                                  .isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.location_on_outlined,
-                                      size: 18,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(progress.quest.startAddress),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (isCompleted)
-                      const Text(AppStrings.questCompleted)
-                    else if (isVerified)
-                      const Text(AppStrings.questLocationVerified),
-                    if (questJourneyViewModel.error != null)
-                      Text(
-                        questJourneyViewModel.error!,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    if (!isVerified && !isCompleted) ...[
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: questJourneyViewModel.isLoading
-                            ? null
-                            : onVerify,
-                        child: questJourneyViewModel.isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text(AppStrings.questValidateLocation),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -815,20 +623,26 @@ class _MapAttribution extends StatelessWidget {
     try {
       if (await launchUrl(Uri.parse(url))) return;
     } catch (error, stackTrace) {
-      debugPrint("Impossible d'ouvrir l'attribution : $error\n$stackTrace");
+      developer.log(
+        "Impossible d'ouvrir l'attribution",
+        name: 'MapScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Impossible d'ouvrir le lien.")),
+        const SnackBar(content: Text(AppStrings.mapLinkOpenError)),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const textStyle = TextStyle(fontSize: 10, color: Colors.black87);
+    final colorScheme = Theme.of(context).colorScheme;
+    final textStyle = TextStyle(fontSize: 10, color: colorScheme.onSurface);
     return Material(
-      color: Colors.white.withValues(alpha: 0.9),
+      color: colorScheme.surface.withValues(alpha: 0.9),
       borderRadius: BorderRadius.circular(4),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -837,13 +651,19 @@ class _MapAttribution extends StatelessWidget {
           children: [
             InkWell(
               onTap: () => _openLink(context, 'https://openmaptiles.org/'),
-              child: const Text('© OpenMapTiles', style: textStyle),
+              child: Text(
+                AppStrings.mapAttributionOpenMapTiles,
+                style: textStyle,
+              ),
             ),
-            const Text(' · ', style: textStyle),
+            Text(AppStrings.mapAttributionSeparator, style: textStyle),
             InkWell(
               onTap: () =>
                   _openLink(context, 'https://www.openstreetmap.org/copyright'),
-              child: const Text('© OpenStreetMap', style: textStyle),
+              child: Text(
+                AppStrings.mapAttributionOpenStreetMap,
+                style: textStyle,
+              ),
             ),
           ],
         ),
@@ -898,8 +718,11 @@ class _MapBackgroundState extends State<_MapBackground> {
         _monumentTheme = monumentTheme;
       });
     } catch (error, stackTrace) {
-      debugPrint(
-        'Impossible de charger le fond de carte : $error\n$stackTrace',
+      developer.log(
+        'Impossible de charger le fond de carte',
+        name: 'MapScreen',
+        error: error,
+        stackTrace: stackTrace,
       );
       if (mounted) setState(() => _error = error);
     }
@@ -940,20 +763,23 @@ class _MapBackgroundState extends State<_MapBackground> {
     }
     if (_error != null) {
       return ColoredBox(
-        color: const Color(0xFFF4F1E8),
+        color: AppColors.mapBackground,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Impossible de charger le fond de carte.'),
-              TextButton(onPressed: _loadStyle, child: const Text('Réessayer')),
+              const Text(AppStrings.mapBackgroundLoadError),
+              TextButton(
+                onPressed: _loadStyle,
+                child: const Text(AppStrings.questRetry),
+              ),
             ],
           ),
         ),
       );
     }
     return const ColoredBox(
-      color: Color(0xFFF4F1E8),
+      color: AppColors.mapBackground,
       child: Center(child: CircularProgressIndicator()),
     );
   }
@@ -970,10 +796,13 @@ class _QuestPin extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.surface,
+          width: 2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black26,
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.26),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -993,14 +822,15 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       height: 48,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: colorScheme.shadow.withValues(alpha: 0.08),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1009,13 +839,13 @@ class _SearchBar extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 16),
-          Icon(Icons.search, color: Colors.grey[500]),
+          Icon(Icons.search, color: colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               onChanged: onChanged,
               decoration: const InputDecoration(
-                hintText: 'Rechercher une quête...',
+                hintText: AppStrings.mapSearchHint,
                 border: InputBorder.none,
                 isCollapsed: true,
               ),
@@ -1041,7 +871,7 @@ class _CategoryFilters extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         children: [
           _FilterChip(
-            label: 'Toutes',
+            label: AppStrings.mapAllCategories,
             isSelected: selected == null,
             onTap: () => onSelect(null),
           ),
@@ -1077,18 +907,17 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: isSelected
-              ? Theme.of(context).colorScheme.primary
-              : Colors.white,
+          color: isSelected ? colorScheme.primary : colorScheme.surface,
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
+              color: colorScheme.shadow.withValues(alpha: 0.08),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -1100,7 +929,7 @@ class _FilterChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: isSelected ? Colors.white : Colors.black,
+            color: isSelected ? colorScheme.onPrimary : colorScheme.onSurface,
           ),
         ),
       ),
@@ -1130,6 +959,7 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -1139,11 +969,11 @@ class _RoundIconButton extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: colorScheme.surface,
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
+                color: colorScheme.shadow.withValues(alpha: 0.1),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -1158,7 +988,7 @@ class _RoundIconButton extends StatelessWidget {
                   angle: iconRotationInRadians,
                   child: Icon(
                     icon,
-                    color: iconColor ?? Colors.black87,
+                    color: iconColor ?? colorScheme.onSurface,
                     size: 22,
                   ),
                 ),
@@ -1301,15 +1131,39 @@ class _NearbyQuestSheet extends StatelessWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
+  Future<void> _openDirections(BuildContext context) async {
+    try {
+      if (await launchUrl(
+        quest.directionsUri,
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (error, stackTrace) {
+      developer.log(
+        "Impossible d'ouvrir l'itinéraire",
+        name: 'MapScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.mapLinkOpenError)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
+            color: colorScheme.shadow.withValues(alpha: 0.12),
             blurRadius: 12,
             offset: const Offset(0, -2),
           ),
@@ -1321,17 +1175,24 @@ class _NearbyQuestSheet extends StatelessWidget {
         children: [
           QuestPanelDragHandle(
             onTap: onClose,
-            label: AppStrings.questPanelCollapse,
+            label: AppStrings.nearbyQuestPanelCollapse,
           ),
           Row(
             children: [
               const SizedBox(width: 16),
-              const Icon(Icons.location_on, size: 16, color: Colors.black54),
+              Icon(
+                Icons.location_on,
+                size: 16,
+                color: colorScheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   AppStrings.nearbyQuestPanel,
-                  style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               if (count > 1) ...[
@@ -1401,7 +1262,7 @@ class _NearbyQuestSheet extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.grey[200],
+                                  color: colorScheme.surfaceContainerHighest,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -1419,10 +1280,13 @@ class _NearbyQuestSheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${(distanceKm * 1000).round()} m · +${quest.xp} XP',
+                                AppStrings.nearbyQuestSummary(
+                                  distanceKm * 1000,
+                                  quest.xp,
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[600],
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -1450,13 +1314,13 @@ class _NearbyQuestSheet extends StatelessWidget {
                     height: 44,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        backgroundColor: colorScheme.primary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(22),
                         ),
                       ),
                       onPressed: () => context.push('/quest/${quest.id}'),
-                      child: const Text('Faire la quête'),
+                      child: const Text(AppStrings.nearbyQuestStart),
                     ),
                   ),
                 ),
@@ -1466,12 +1330,13 @@ class _NearbyQuestSheet extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: colorScheme.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: IconButton(
                   icon: const Icon(Icons.directions, size: 20),
-                  onPressed: () {},
+                  tooltip: AppStrings.nearbyQuestDirections,
+                  onPressed: () => unawaited(_openDirections(context)),
                 ),
               ),
               const SizedBox(width: 16),

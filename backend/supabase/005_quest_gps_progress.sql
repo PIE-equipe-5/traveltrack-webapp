@@ -1,7 +1,19 @@
--- À appliquer après création de quests, quest_steps et des tables de progression.
--- Ces fonctions sont destinées aux projets où toutes les quêtes sont lisibles
--- par tous les utilisateurs authentifiés ; elles ne reprennent pas les règles
--- RLS éventuellement plus restrictives de quests.
+-- Migration 005 — à exécuter dans le SQL editor de Supabase, APRÈS 004.
+--
+-- Progression GPS des quêtes, appelée directement par l'app Flutter (RPC) :
+--   get_quest_progress(quest)        quête + étapes + statut du joueur connecté
+--   verify_quest_location(quest, …)  valide l'étape suivante (ou la quête sans
+--                                    étapes) si le joueur est dans le rayon
+--
+-- Les tables de progression n'ont aucune policy RLS : ces fonctions
+-- (security definer) sont le seul accès possible depuis l'app, et ne
+-- travaillent que sur les lignes du joueur connecté (auth.uid()).
+--
+-- Attention : elles lisent quests sans appliquer sa RLS. C'est voulu tant que
+-- toutes les quêtes sont lisibles par tous les utilisateurs connectés ; à
+-- revoir si des quêtes privées apparaissent.
+--
+-- Le script est rejouable et s'exécute dans une seule transaction.
 begin;
 
 create or replace function public.get_quest_progress(target_quest_id uuid)

@@ -42,6 +42,19 @@ abstract final class AppStrings {
   static const questPanelCollapse = 'Masquer la quête en cours';
   static const questPanelExpand = 'Afficher la quête en cours';
   static const nearbyQuestPanel = 'Quête à proximité';
+  static const nearbyQuestPanelCollapse = 'Masquer la quête à proximité';
+  static const nearbyQuestStart = 'Faire la quête';
+  static const nearbyQuestDirections = 'Itinéraire vers la quête';
+  static String nearbyQuestSummary(double distanceInMeters, int experience) =>
+      '${questDistanceValue(distanceInMeters)} · +$experience XP';
+  static const mapSearchHint = 'Rechercher une quête...';
+  static const mapAllCategories = 'Toutes';
+  static const mapQuestsLoadError = 'Impossible de charger les quêtes.';
+  static const mapBackgroundLoadError = 'Impossible de charger le fond de carte.';
+  static const mapLinkOpenError = 'Impossible d\'ouvrir le lien.';
+  static const mapAttributionOpenMapTiles = '© OpenMapTiles';
+  static const mapAttributionOpenStreetMap = '© OpenStreetMap';
+  static const mapAttributionSeparator = ' · ';
   static const nearbyQuestPrevious = 'Quête précédente';
   static const nearbyQuestNext = 'Quête suivante';
   static String nearbyQuestPosition(int position, int count) =>

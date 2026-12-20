@@ -173,6 +173,13 @@ class Quest {
     this.status = QuestStatus.available,
   });
 
+  /// Lien d'itinéraire vers le lieu de départ de la quête (Google Maps, à pied).
+  Uri get directionsUri => Uri.https('www.google.com', '/maps/dir/', {
+    'api': '1',
+    'destination': '$lat,$lng',
+    'travelmode': 'walking',
+  });
+
   // Quests come from the `quests` table in Supabase (see
   // backend/src/routes/quests.js), where category/status are plain strings —
   // parsed into enums here so filters/icons/UI can work with typed values.

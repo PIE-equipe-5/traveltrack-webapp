@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,7 +21,12 @@ class QuestJourneyViewModel extends ChangeNotifier {
         if (_ownerId != null && event.session?.user.id != _ownerId) stop();
       },
       onError: (Object error, StackTrace stackTrace) {
-        debugPrint('Erreur de session : $error\n$stackTrace');
+        developer.log(
+          'Erreur de session',
+          name: 'QuestJourneyViewModel',
+          error: error,
+          stackTrace: stackTrace,
+        );
         if (_ownerId != null) stop();
       },
     );
@@ -54,7 +60,12 @@ class QuestJourneyViewModel extends ChangeNotifier {
     } on QuestProgressException {
       rethrow;
     } catch (error, stackTrace) {
-      debugPrint('Erreur de chargement de la quête : $error\n$stackTrace');
+      developer.log(
+        'Erreur de chargement de la quête',
+        name: 'QuestJourneyViewModel',
+        error: error,
+        stackTrace: stackTrace,
+      );
       rethrow;
     }
   }
@@ -85,9 +96,40 @@ class QuestJourneyViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Récupère la position de l'utilisateur avec [requestLocation] (qui peut
+  /// demander l'autorisation et attendre la première mesure), puis la vérifie.
+  Future<void> verifyCurrentLocation(
+    Future<UserLocation?> Function() requestLocation,
+  ) async {
+    final progress = _activeProgress;
+    if (progress == null || _isLoading || _isValidationFinished(progress)) {
+      return;
+    }
+    final revision = _revision;
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    UserLocation? location;
+    try {
+      location = await requestLocation();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Position indisponible pour la validation',
+        name: 'QuestJourneyViewModel',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    if (revision != _revision) return;
+    _isLoading = false;
+    await verify(location);
+  }
+
   Future<void> verify(UserLocation? location) async {
     final progress = _activeProgress;
-    if (progress == null || _isLoading) return;
+    if (progress == null || _isLoading || _isValidationFinished(progress)) {
+      return;
+    }
     if (location == null) {
       _error = AppStrings.questLocationUnavailable;
       notifyListeners();
@@ -108,7 +150,12 @@ class QuestJourneyViewModel extends ChangeNotifier {
     } on QuestProgressException catch (error) {
       if (revision == _revision) _error = error.message;
     } catch (error, stackTrace) {
-      debugPrint('Erreur de validation GPS : $error\n$stackTrace');
+      developer.log(
+        'Erreur de validation GPS',
+        name: 'QuestJourneyViewModel',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (revision == _revision) _error = AppStrings.questValidationError;
     } finally {
       if (revision == _revision) {
@@ -117,6 +164,11 @@ class QuestJourneyViewModel extends ChangeNotifier {
       }
     }
   }
+
+  /// Position déjà vérifiée ou quête terminée : plus rien à valider au GPS.
+  bool _isValidationFinished(QuestProgress progress) =>
+      progress.status == QuestProgressStatus.locationVerified ||
+      progress.status == QuestProgressStatus.completed;
 
   @override
   void dispose() {

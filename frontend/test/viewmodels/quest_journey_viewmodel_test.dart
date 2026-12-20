@@ -179,4 +179,73 @@ void main() {
     expect(viewModel.activeProgress, isNull);
     expect(viewModel.isLoading, isFalse);
   });
+
+  test('attend la position avant de valider', () async {
+    final requests = <String>[];
+    final viewModel = journey(
+      service((functionName, parameters) async {
+        requests.add(functionName);
+        if (functionName == 'verify_quest_location') {
+          expect(parameters['user_latitude'], 48.0);
+          return null;
+        }
+        return questJson(status: 'in_progress', firstCompleted: true);
+      }),
+    );
+    addTearDown(viewModel.dispose);
+    viewModel.start(QuestProgress.fromJson(questJson()));
+    final locationCompleter = Completer<UserLocation?>();
+
+    final verification = viewModel.verifyCurrentLocation(
+      () => locationCompleter.future,
+    );
+    expect(viewModel.isLoading, isTrue);
+    expect(requests, isEmpty);
+
+    locationCompleter.complete(location);
+    await verification;
+
+    expect(requests, ['verify_quest_location', 'get_quest_progress']);
+    expect(viewModel.activeProgress!.nextStep!.id, 'step-2');
+    expect(viewModel.isLoading, isFalse);
+  });
+
+  test('affiche une erreur si la position reste indisponible', () async {
+    final requests = <String>[];
+    final viewModel = journey(
+      service((functionName, _) async {
+        requests.add(functionName);
+        return null;
+      }),
+    );
+    addTearDown(viewModel.dispose);
+    viewModel.start(QuestProgress.fromJson(questJson()));
+
+    await viewModel.verifyCurrentLocation(() async => null);
+
+    expect(
+      viewModel.error,
+      'Active la localisation et attends une position avant de valider.',
+    );
+    expect(requests, isEmpty);
+    expect(viewModel.isLoading, isFalse);
+  });
+
+  test('ne revalide pas une quête dont la position est déjà vérifiée', () async {
+    final requests = <String>[];
+    final viewModel = journey(
+      service((functionName, _) async {
+        requests.add(functionName);
+        return null;
+      }),
+    );
+    addTearDown(viewModel.dispose);
+    viewModel.start(
+      QuestProgress.fromJson(questJson(status: 'location_verified')),
+    );
+
+    await viewModel.verify(location);
+
+    expect(requests, isEmpty);
+  });
 }

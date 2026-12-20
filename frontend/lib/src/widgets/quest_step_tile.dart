@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:traveltrack/src/models/quest_progress.dart';
+import 'package:traveltrack/src/widgets/quest_step_badge.dart';
 
+/// Ligne d'une étape dans la liste des étapes d'une quête.
 class QuestStepTile extends StatelessWidget {
   const QuestStepTile({super.key, required this.step});
 
@@ -8,17 +10,9 @@ class QuestStepTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: step.isCompleted
-            ? colors.primary
-            : colors.primaryContainer,
-        child: step.isCompleted
-            ? Icon(Icons.check, color: colors.onPrimary)
-            : Text('${step.number}'),
-      ),
+      leading: ExcludeSemantics(child: QuestStepBadge(step: step, size: 40)),
       title: Text(step.title),
       subtitle: Text(step.description),
     );
