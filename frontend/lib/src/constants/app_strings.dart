@@ -75,6 +75,9 @@ abstract final class AppStrings {
   static const profileStatUnknown = '—';
   static const profileQuestsTab = 'Quêtes';
   static const profilePhotosTab = 'Photos';
+  static const profileLegalSection = 'Informations légales';
+  static const legalTermsOfUseLink = 'Conditions d’utilisation';
+  static const legalNoticeLink = 'Mentions légales';
   static const profileNoFinishedQuest =
       'Tu n’as pas encore réussi de quête. Lance-toi depuis la carte !';
   static const profilePhotosUnavailable =
