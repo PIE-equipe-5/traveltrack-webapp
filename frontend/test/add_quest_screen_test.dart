@@ -73,7 +73,7 @@ GoRouter _router(
 
 void main() {
   test(
-    'le rôle admin provient uniquement des métadonnées applicatives',
+    'le rôle (editor ou admin) provient uniquement des métadonnées applicatives',
     () async {
       final service = _FakeAuthService();
       final auth = AuthViewModel(authService: service);
@@ -88,11 +88,15 @@ void main() {
       Session session(User user) =>
           Session(accessToken: 'test', tokenType: 'bearer', user: user);
 
-      expect(auth.isAdmin, isFalse);
+      expect(auth.canCreateQuests, isFalse);
       service.session = session(user({}, {'role': 'admin'}));
-      expect(auth.isAdmin, isFalse);
+      expect(auth.canCreateQuests, isFalse);
+      service.session = session(user({'role': 'user'}, {}));
+      expect(auth.canCreateQuests, isFalse);
+      service.session = session(user({'role': 'editor'}, {}));
+      expect(auth.canCreateQuests, isTrue);
       service.session = session(user({'role': 'admin'}, {}));
-      expect(auth.isAdmin, isTrue);
+      expect(auth.canCreateQuests, isTrue);
       auth.dispose();
       await service.changes.close();
     },
