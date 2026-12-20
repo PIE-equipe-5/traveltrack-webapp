@@ -18,6 +18,8 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
+  static const _tabContentHeight = 320.0;
+
   late final TabController _tabController;
   late final Stream<User?> _userChanges;
   late final AuthViewModel _auth;
@@ -97,21 +99,26 @@ class _ProfileScreenState extends State<ProfileScreen>
                 pinned: true,
                 delegate: _TabBarDelegate(tabController: _tabController),
               ),
-              SliverFillRemaining(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: const [
-                    _UnavailableTab(
-                      icon: Icons.explore_outlined,
-                      message:
-                          'Les quêtes de ton profil ne sont pas encore disponibles.',
-                    ),
-                    _UnavailableTab(
-                      icon: Icons.photo_library_outlined,
-                      message:
-                          'Les photos de ton profil ne sont pas encore disponibles.',
-                    ),
-                  ],
+              // Hauteur fixe : SliverFillRemaining ne donne que l'espace
+              // restant du premier écran, trop petit une fois le profil rempli.
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: _tabContentHeight,
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: const [
+                      _UnavailableTab(
+                        icon: Icons.explore_outlined,
+                        message:
+                            'Les quêtes de ton profil ne sont pas encore disponibles.',
+                      ),
+                      _UnavailableTab(
+                        icon: Icons.photo_library_outlined,
+                        message:
+                            'Les photos de ton profil ne sont pas encore disponibles.',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
