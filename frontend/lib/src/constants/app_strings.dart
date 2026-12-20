@@ -88,6 +88,48 @@ abstract final class AppStrings {
   static const questRetry = 'Réessayer';
   static String questStepMarker(int number) => 'Étape $number';
 
+  // Formulaire de création de quête
+  static const addQuestScreenTitle = 'Ajouter une quête';
+  static const questFormTitle = 'Titre *';
+  static const questFormCategory = 'Catégorie *';
+  static const questFormDescription = 'Description (facultatif)';
+  static const questFormExperience = 'XP *';
+  static const questFormImageUrl = 'URL de l’image (facultatif)';
+  static const questFormAddress = 'Adresse de départ *';
+  static const questFormLocationHelp =
+      'Tape une adresse ou un lieu, puis vérifie le point sur la carte.';
+  static const questFormLatitude = 'Latitude *';
+  static const questFormLongitude = 'Longitude *';
+  static const questFormRadius = 'Rayon de validation en mètres *';
+  static const questFormRequired = 'Ce champ est obligatoire.';
+  static String questFormCoordinateRange(double minimum, double maximum) =>
+      'Saisis un nombre entre $minimum et $maximum.';
+  static String questFormIntegerRange(int minimum) =>
+      'Saisis un entier entre $minimum et 2147483647.';
+  static const questFormInvalidImageUrl =
+      'Saisis une URL HTTP ou HTTPS valide.';
+  static const questFormSaveError =
+      'Impossible d’ajouter la quête. Vérifie tes droits et réessaie.';
+  static const questFormSaved = 'Quête ajoutée avec succès.';
+  static const questFormSaving = 'Enregistrement...';
+  static const questFormSubmit = 'Ajouter la quête';
+  static const questStepPlaceSearch = 'Rechercher un lieu (facultatif)';
+
+  // Choix d'un lieu (adresse, carte, position)
+  static const addressSearchHint = 'Ex. 8 rue de Rivoli, Tour Eiffel…';
+  static const addressSearchNoResult = 'Aucune adresse trouvée.';
+  static const addressSearchError =
+      'Recherche d’adresse indisponible. Place le point sur la carte.';
+  static const locationPickerMapHint =
+      'Appuie sur la carte pour placer ou déplacer le point.';
+  static const locationPickerMapLabel = 'Carte pour placer le lieu';
+  static const locationPickerUseMyLocation = 'Utiliser ma position';
+  static const locationPickerUnavailable =
+      'Position indisponible. Vérifie l’autorisation de localisation.';
+  static String locationPickerApproximate(double accuracyInMeters) =>
+      'Position approximative (± ${accuracyInMeters.round()} m) : vérifie le '
+      'point sur la carte.';
+
   static const termsAcceptancePrefix = 'J\'accepte les ';
   static const termsOfUseLinkLabel = 'conditions d\'utilisation';
   static const legalDocumentDraftNotice =

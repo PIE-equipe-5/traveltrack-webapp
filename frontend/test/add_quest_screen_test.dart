@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:traveltrack/src/constants/app_strings.dart';
+import 'package:traveltrack/src/models/address_suggestion.dart';
 import 'package:traveltrack/src/models/quest.dart';
+import 'package:traveltrack/src/models/user_location.dart';
 import 'package:traveltrack/src/services/auth_service.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
+import 'package:traveltrack/src/viewmodels/location_picker_viewmodel.dart';
 import 'package:traveltrack/src/views/add_quest_screen.dart';
 
 class _FakeAuthService extends AuthService {
@@ -45,6 +48,25 @@ Future<void> _submit(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+const _eiffelTower = AddressSuggestion(
+  label: 'Tour Eiffel, 75007 Paris',
+  latitude: 48.858264,
+  longitude: 2.29424,
+);
+
+/// Sélecteur de lieu sans réseau ni GPS : renvoie toujours la tour Eiffel,
+/// et une position approximative pour « Utiliser ma position ».
+LocationPickerViewModel _fakeLocationPicker() => LocationPickerViewModel(
+  searchAddresses: (query) async =>
+      query.toLowerCase().contains('eif') ? const [_eiffelTower] : const [],
+  requestCurrentLocation: () async => const UserLocation(
+    latitude: 48.86,
+    longitude: 2.35,
+    accuracyInMeters: 900,
+  ),
+  searchDelay: Duration.zero,
+);
+
 GoRouter _router(
   Future<void> Function(NewQuest) create, {
   String initialLocation = '/new',
@@ -62,7 +84,11 @@ GoRouter _router(
     ),
     GoRoute(
       path: '/new',
-      builder: (context, state) => AddQuestScreen(createQuest: create),
+      builder: (context, state) => AddQuestScreen(
+        createQuest: create,
+        createLocationPicker: _fakeLocationPicker,
+        mapBackground: const SizedBox.shrink(),
+      ),
     ),
     GoRoute(
       path: '/quests',
@@ -297,5 +323,58 @@ void main() {
     pending.complete();
     await tester.pumpAndSettle();
     expect(find.text('Ouvrir'), findsOneWidget);
+  });
+
+  testWidgets('remplit l’adresse et les coordonnées depuis une suggestion', (
+    tester,
+  ) async {
+    NewQuest? sent;
+    final router = _router((quest) async => sent = quest);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await _enter(tester, 'Titre *', 'Quête');
+    await _enter(tester, 'Adresse de départ *', 'tour eif');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tour Eiffel, 75007 Paris'), findsOneWidget);
+    await tester.tap(find.text('Tour Eiffel, 75007 Paris'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ListTile), findsNothing);
+    expect(find.text('48.858264'), findsOneWidget);
+    expect(find.text('2.294240'), findsOneWidget);
+    await _submit(tester);
+    expect(sent?.startAddress, 'Tour Eiffel, 75007 Paris');
+    expect(sent?.lat, 48.858264);
+    expect(sent?.lng, 2.29424);
+  });
+
+  testWidgets('indique quand aucune adresse ne correspond', (tester) async {
+    final router = _router((quest) async {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await _enter(tester, 'Adresse de départ *', 'nulle part');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.addressSearchNoResult), findsOneWidget);
+  });
+
+  testWidgets('« Utiliser ma position » remplit les coordonnées et prévient '
+      'si la position est approximative', (tester) async {
+    final router = _router((quest) async {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    final useMyLocation = find.text(AppStrings.locationPickerUseMyLocation);
+    await tester.ensureVisible(useMyLocation.first);
+    await tester.pumpAndSettle();
+    await tester.tap(useMyLocation.first);
+    await tester.pumpAndSettle();
+    expect(find.text('48.860000'), findsOneWidget);
+    expect(find.text('2.350000'), findsOneWidget);
+    expect(find.text(AppStrings.locationPickerApproximate(900)), findsOneWidget);
   });
 }
