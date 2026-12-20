@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/models/quest.dart';
 import 'package:traveltrack/src/services/auth_service.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
@@ -23,14 +24,21 @@ class _FakeAuthService extends AuthService {
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
-Future<void> _enter(WidgetTester tester, String label, String value) async {
-  final finder = _field(label);
+Future<void> _enter(
+  WidgetTester tester,
+  String label,
+  String value, {
+  int? index,
+}) async {
+  final finder = index == null ? _field(label) : _field(label).at(index);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.enterText(finder, value);
 }
 
 Future<void> _submit(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Ajouter la quête'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Ajouter la quête'));
@@ -65,7 +73,7 @@ GoRouter _router(
 
 void main() {
   test(
-    'le rôle admin provient uniquement des métadonnées applicatives',
+    'le rôle (editor ou admin) provient uniquement des métadonnées applicatives',
     () async {
       final service = _FakeAuthService();
       final auth = AuthViewModel(authService: service);
@@ -80,11 +88,15 @@ void main() {
       Session session(User user) =>
           Session(accessToken: 'test', tokenType: 'bearer', user: user);
 
-      expect(auth.isAdmin, isFalse);
+      expect(auth.canCreateQuests, isFalse);
       service.session = session(user({}, {'role': 'admin'}));
-      expect(auth.isAdmin, isFalse);
+      expect(auth.canCreateQuests, isFalse);
+      service.session = session(user({'role': 'user'}, {}));
+      expect(auth.canCreateQuests, isFalse);
+      service.session = session(user({'role': 'editor'}, {}));
+      expect(auth.canCreateQuests, isTrue);
       service.session = session(user({'role': 'admin'}, {}));
-      expect(auth.isAdmin, isTrue);
+      expect(auth.canCreateQuests, isTrue);
       auth.dispose();
       await service.changes.close();
     },
@@ -126,6 +138,7 @@ void main() {
     );
     await _submit(tester);
     expect(find.text('Liste'), findsOneWidget);
+    expect(sent?.steps, isEmpty);
     expect(sent?.toJson(), {
       'title': 'Nouvelle quête',
       'category': 'histoire',
@@ -137,6 +150,101 @@ void main() {
       'start_address': 'Paris',
       'validation_radius_meters': 125,
     });
+  });
+
+  testWidgets('valide et envoie les étapes dans leur ordre', (tester) async {
+    NewQuest? sent;
+    final router = _router((quest) async => sent = quest);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await _enter(tester, 'Titre *', 'Quête');
+    await _enter(tester, 'Adresse de départ *', 'Paris');
+    await _enter(tester, 'Latitude *', '48');
+    await _enter(tester, 'Longitude *', '2');
+
+    await tester.ensureVisible(find.text(AppStrings.questStepAdd));
+    await tester.tap(find.text(AppStrings.questStepAdd));
+    await tester.pumpAndSettle();
+    await _submit(tester);
+    expect(sent, isNull);
+    expect(find.text('Ce champ est obligatoire.'), findsWidgets);
+
+    await _enter(tester, AppStrings.questStepTitle, ' Première étape ');
+    await _enter(tester, AppStrings.questStepDescription, ' Description ');
+    await _enter(tester, AppStrings.questStepLatitude, '91');
+    await _enter(tester, AppStrings.questStepLongitude, '2,5');
+    await _enter(tester, AppStrings.questStepRadius, '0');
+    await _submit(tester);
+    expect(sent, isNull);
+    expect(find.text('Saisis un nombre entre -90.0 et 90.0.'), findsOneWidget);
+    expect(
+      find.text('Saisis un entier entre 1 et 2147483647.'),
+      findsOneWidget,
+    );
+
+    await _enter(tester, AppStrings.questStepLatitude, '48,5');
+    await _enter(tester, AppStrings.questStepRadius, '125');
+    await tester.ensureVisible(find.text(AppStrings.questStepAdd));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.questStepAdd));
+    await tester.pumpAndSettle();
+    await _enter(tester, AppStrings.questStepTitle, 'Deuxième étape', index: 1);
+    await _enter(tester, AppStrings.questStepDescription, 'Suite', index: 1);
+    await _enter(tester, AppStrings.questStepLatitude, '-90', index: 1);
+    await _enter(tester, AppStrings.questStepLongitude, '180', index: 1);
+    await _submit(tester);
+    expect(sent?.steps.map((step) => step.toJson()).toList(), [
+      {
+        'title': 'Première étape',
+        'description': 'Description',
+        'lat': 48.5,
+        'lng': 2.5,
+        'validation_radius_meters': 125,
+      },
+      {
+        'title': 'Deuxième étape',
+        'description': 'Suite',
+        'lat': -90.0,
+        'lng': 180.0,
+        'validation_radius_meters': 100,
+      },
+    ]);
+  });
+
+  testWidgets('limite à cinq étapes et conserve les étapes après suppression', (
+    tester,
+  ) async {
+    final router = _router((quest) async {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    for (var index = 0; index < 5; index++) {
+      await tester.ensureVisible(find.text(AppStrings.questStepAdd));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.questStepAdd));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Étape 5'), findsOneWidget);
+    expect(
+      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+      isNull,
+    );
+
+    final secondTitle = _field(AppStrings.questStepTitle).at(1);
+    await tester.ensureVisible(secondTitle);
+    await tester.enterText(secondTitle, 'Étape conservée');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip(AppStrings.questStepRemove(1)));
+    await tester.tap(find.byTooltip(AppStrings.questStepRemove(1)));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape conservée'), findsOneWidget);
+    expect(find.text('Étape 5'), findsNothing);
+    expect(
+      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('une erreur de sauvegarde laisse le formulaire et les données', (

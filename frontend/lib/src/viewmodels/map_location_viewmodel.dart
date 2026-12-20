@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:traveltrack/src/models/user_location.dart';
 import 'package:traveltrack/src/services/location_service.dart';
 import 'package:traveltrack/src/services/permission_service.dart';
@@ -72,6 +74,69 @@ class MapLocationViewModel extends ChangeNotifier {
 
   UserLocation? _currentLocation;
   UserLocation? get currentLocation => _currentLocation;
+
+  double? distanceInMetersTo({
+    required double latitude,
+    required double longitude,
+  }) {
+    final location = currentLocation;
+    if (status != UserLocationStatus.tracking || location == null) return null;
+    final distance = Geolocator.distanceBetween(
+      location.latitude,
+      location.longitude,
+      latitude,
+      longitude,
+    );
+    if (!distance.isFinite) {
+      developer.log(
+        'Impossible de calculer la distance de la quête.',
+        name: 'MapLocationViewModel',
+      );
+      return null;
+    }
+    return distance;
+  }
+
+  /// Position à jour, seulement quand le suivi est actif.
+  UserLocation? get trackedLocation =>
+      status == UserLocationStatus.tracking ? currentLocation : null;
+
+  /// Renvoie la position actuelle de l'utilisateur, en demandant
+  /// l'autorisation et en attendant la première mesure si besoin. Renvoie
+  /// `null` si la position reste indisponible (refus, erreur ou délai dépassé).
+  /// Ne recentre pas la carte.
+  Future<UserLocation?> requestCurrentLocation({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    final knownLocation = trackedLocation;
+    if (knownLocation != null) return knownLocation;
+    if (status != UserLocationStatus.locating) {
+      await _startTracking(canRequestPermission: true);
+    }
+    final locationAfterStart = trackedLocation;
+    if (locationAfterStart != null) return locationAfterStart;
+    if (status != UserLocationStatus.locating || _isDisposed) return null;
+
+    final firstLocationCompleter = Completer<UserLocation?>();
+    void completeWhenLocationKnown() {
+      if (firstLocationCompleter.isCompleted) return;
+      if (status == UserLocationStatus.tracking) {
+        firstLocationCompleter.complete(currentLocation);
+      } else if (status != UserLocationStatus.locating) {
+        firstLocationCompleter.complete(null);
+      }
+    }
+
+    addListener(completeWhenLocationKnown);
+    try {
+      return await firstLocationCompleter.future.timeout(
+        timeout,
+        onTimeout: () => null,
+      );
+    } finally {
+      if (!_isDisposed) removeListener(completeWhenLocationKnown);
+    }
+  }
 
   bool _isFollowingUser = false;
   bool get isFollowingUser => _isFollowingUser;

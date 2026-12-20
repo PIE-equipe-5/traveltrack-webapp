@@ -87,10 +87,32 @@ The Vercel project is connected to `PIE-equipe-5/traveltrack-webapp` with `front
 
 Push the repo and connect `backend/` as a Render Web Service. Set env vars in the Render dashboard. The `render.yaml` in `backend/` documents the expected configuration.
 
-The frontend reads quests directly from Supabase using the signed-in user's
-session; it does not need the Express backend for quest list or detail pages.
-Configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` in Vercel and redeploy after
-changes. Never put the service role key in the frontend.
+The frontend reads quests and GPS progress directly from Supabase using the
+signed-in user's session; Express is not required for this feature. Configure
+`SUPABASE_URL` and `SUPABASE_ANON_KEY` in Vercel and redeploy after changes.
+Never put the service role key in the frontend.
+
+The quest preview shows the distance from the current position when location
+access is already available; otherwise it displays that distance as unavailable.
+
+Starting a quest shows its numbered steps, or its own marker if it has no steps.
+The map centers on the first step, or on the quest if it has no steps; the
+active quest panel lists all step titles and descriptions.
+Swipe the panel down to minimize it; tap or swipe its tab up to reopen it.
+The nearby-quest panel shows filtered quests ordered by distance. Swipe
+horizontally or use its arrows to select another quest and center the map on it.
+GPS checks validate steps in order; the last step marks the location verified,
+or the quest's own position is used when there are no steps. After confirmation,
+stopping hides the route but keeps stored progress. Apply
+[005_quest_gps_progress.sql](backend/supabase/005_quest_gps_progress.sql)
+in Supabase first. Its security-definer functions let authenticated users read
+all quests regardless of other RLS policies: apply it only if all quests are
+intended to be visible to all authenticated users, and review other existing
+grants and policies. Position is provided by the client and can be spoofed.
+The GPS state does not mark the quest completed: photo and AI
+verification are not available in the frontend yet. The existing backend
+photo-upload endpoint currently completes quests without AI validation and must
+not be treated as an AI-verified proof.
 
 The profile displays the signed-in Supabase Auth user's email, registration
 name (`first_name` and `last_name`), and, when provided by an OAuth provider,
@@ -129,14 +151,22 @@ editors and admins. Sign out and back in after changing a role to refresh the
 session and JWT. A revoked role may remain in an existing JWT
 until that token expires or is refreshed.
 
-Creation writes directly to `public.quests` with the user's JWT and does not
-require Express. The button and route are not security boundaries: before
-enabling this feature, review the table's existing grants and RLS policies and
-apply the migrations in `backend/supabase/` in order (`004_user_roles.sql`
-replaces the admin-only policy of `quests_admin_insert.sql` with one allowing
-admins and editors). Permissive policies combine with OR: any other INSERT policy or
-grant for `anon`/`authenticated` may allow writes by plain users and must be
-reviewed separately. Enabling RLS can affect other clients.
+Creation calls the `create_quest_with_steps` function with the user's JWT and
+does not require Express. Apply the migrations in `backend/supabase/` in order
+before deploying the frontend:
+[004_create_quest_with_steps.sql](backend/supabase/004_create_quest_with_steps.sql)
+creates the quest and zero to five ordered steps in one transaction (each step
+requires a title, description, coordinates and a positive validation radius) and
+does not grant direct access to `quest_steps`;
+[004_user_roles.sql](backend/supabase/004_user_roles.sql) replaces the
+admin-only INSERT policy of `quests_admin_insert.sql` with one allowing admins
+and editors. Note: `create_quest_with_steps` currently still only accepts the
+`admin` role. The button and route are not security boundaries: permissive
+policies combine with OR, so any other INSERT policy or grant for
+`anon`/`authenticated` may allow writes by plain users and must be reviewed
+separately. Enabling RLS can affect other clients.
 
 Enter latitude and longitude separately from the address; the app does not
 geocode it. The optional image field accepts an HTTP(S) URL, not a file upload.
+Quests without an image use the default Picsum image
+`https://picsum.photos/seed/eiffel/400/300`, which requires network access.

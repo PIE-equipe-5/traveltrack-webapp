@@ -44,7 +44,16 @@ class QuestService {
         'La création de quêtes est réservée aux administrateurs et aux éditeurs.',
       );
     }
-    await supabase.from('quests').insert(quest.toJson());
+    if (quest.steps.length > NewQuest.maxSteps) {
+      throw ArgumentError('Une quête ne peut pas avoir plus de cinq étapes.');
+    }
+    await supabase.rpc(
+      'create_quest_with_steps',
+      params: {
+        'quest_input': quest.toJson(),
+        'step_inputs': quest.steps.map((step) => step.toJson()).toList(),
+      },
+    );
     _revision.value++;
   }
 }

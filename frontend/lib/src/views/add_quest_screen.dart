@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import '../models/quest.dart';
-import '../services/quest_service.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
+import 'package:traveltrack/src/models/quest.dart';
+import 'package:traveltrack/src/services/quest_service.dart';
+import 'package:traveltrack/src/viewmodels/add_quest_viewmodel.dart';
 
 class AddQuestScreen extends StatefulWidget {
   const AddQuestScreen({super.key, this.createQuest});
@@ -15,6 +16,7 @@ class AddQuestScreen extends StatefulWidget {
 
 class _AddQuestScreenState extends State<AddQuestScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _viewModel = AddQuestViewModel();
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _xp = TextEditingController(text: '0');
@@ -28,7 +30,15 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _viewModel.addListener(_clearError);
+  }
+
+  @override
   void dispose() {
+    _viewModel.removeListener(_clearError);
+    _viewModel.dispose();
     for (final controller in [
       _title,
       _description,
@@ -42,6 +52,10 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
   }
 
   String? _required(String? value) => value == null || value.trim().isEmpty
@@ -94,6 +108,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
       lat: double.parse(_latitude.text.trim().replaceAll(',', '.')),
       lng: double.parse(_longitude.text.trim().replaceAll(',', '.')),
       validationRadiusMeters: int.parse(_radius.text.trim()),
+      steps: _viewModel.steps.map((step) => step.toQuestStep()).toList(),
     );
     try {
       await (widget.createQuest ?? QuestService.createQuest)(quest);
@@ -130,6 +145,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
         appBar: AppBar(title: const Text('Ajouter une quête')),
         body: Form(
           key: _formKey,
+          onChanged: _clearError,
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -228,6 +244,128 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                   ),
                   keyboardType: TextInputType.number,
                   validator: (value) => _integer(value, min: 1),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  AppStrings.questStepsTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                ListenableBuilder(
+                  listenable: _viewModel,
+                  builder: (context, child) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (index, step) in _viewModel.steps.indexed)
+                        Column(
+                          key: ObjectKey(step),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.questStepNumber(index + 1),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: AppStrings.questStepRemove(
+                                    index + 1,
+                                  ),
+                                  onPressed: _isSaving
+                                      ? null
+                                      : () => _viewModel.removeStep(step),
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                              ],
+                            ),
+                            TextFormField(
+                              initialValue: step.title,
+                              enabled: !_isSaving,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.questStepTitle,
+                              ),
+                              onChanged: (value) => step.title = value,
+                              validator: _required,
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              initialValue: step.description,
+                              enabled: !_isSaving,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.questStepDescription,
+                              ),
+                              maxLines: 3,
+                              onChanged: (value) => step.description = value,
+                              validator: _required,
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              initialValue: step.latitude,
+                              enabled: !_isSaving,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.questStepLatitude,
+                              ),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                    signed: true,
+                                  ),
+                              onChanged: (value) => step.latitude = value,
+                              validator: (value) => _coordinate(value, -90, 90),
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              initialValue: step.longitude,
+                              enabled: !_isSaving,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.questStepLongitude,
+                              ),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                    signed: true,
+                                  ),
+                              onChanged: (value) => step.longitude = value,
+                              validator: (value) =>
+                                  _coordinate(value, -180, 180),
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              initialValue: step.radius,
+                              enabled: !_isSaving,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              decoration: const InputDecoration(
+                                labelText: AppStrings.questStepRadius,
+                              ),
+                              keyboardType: TextInputType.number,
+                              onChanged: (value) => step.radius = value,
+                              validator: (value) => _integer(value, min: 1),
+                            ),
+                          ],
+                        ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: _isSaving || !_viewModel.canAddStep
+                            ? null
+                            : _viewModel.addStep,
+                        icon: const Icon(Icons.add),
+                        label: const Text(AppStrings.questStepAdd),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 24),
                 if (_error != null) ...[
