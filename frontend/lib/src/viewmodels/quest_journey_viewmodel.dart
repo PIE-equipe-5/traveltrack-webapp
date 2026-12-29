@@ -54,12 +54,12 @@ class QuestJourneyViewModel extends ChangeNotifier {
   Future<QuestProgress> fetchProgress(String questId) async {
     final userId = _currentUserId();
     if (userId == null) {
-      throw const QuestProgressException(AppStrings.questSessionExpired);
+      throw QuestProgressException(AppStrings.questSessionExpired);
     }
     try {
       final progress = await _service.fetchProgress(questId);
       if (userId != _currentUserId()) {
-        throw const QuestProgressException(AppStrings.questSessionExpired);
+        throw QuestProgressException(AppStrings.questSessionExpired);
       }
       return progress;
     } on QuestProgressException {

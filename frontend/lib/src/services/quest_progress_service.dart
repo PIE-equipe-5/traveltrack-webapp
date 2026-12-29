@@ -21,7 +21,7 @@ class QuestProgressService {
     Map<String, dynamic> parameters,
   ) async {
     if (supabase.auth.currentSession == null) {
-      throw const QuestProgressException(AppStrings.questSessionExpired);
+      throw QuestProgressException(AppStrings.questSessionExpired);
     }
     return await supabase.rpc(functionName, params: parameters);
   }

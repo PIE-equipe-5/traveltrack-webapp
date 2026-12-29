@@ -1,5 +1,6 @@
 // path: lib/src/views/trip_detail_screen.dart
 import 'package:flutter/material.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/widgets/quest_image.dart';
 
 import '../services/data/mock_data.dart';
@@ -61,10 +62,10 @@ class TripDetailScreen extends StatelessWidget {
                       },
                       child: Text(
                         quest.status == QuestStatus.completed
-                            ? 'Quête terminée'
+                            ? AppStrings.tripQuestCompleted
                             : quest.status == QuestStatus.inProgress
-                                ? 'Continuer la quête'
-                                : 'Démarrer la quête',
+                                ? AppStrings.tripQuestContinue
+                                : AppStrings.tripQuestStart,
                       ),
                     ),
                   ),

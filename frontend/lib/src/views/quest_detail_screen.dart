@@ -97,7 +97,7 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                         ),
                         TextButton(
                           onPressed: () => setState(_loadProgress),
-                          child: const Text(AppStrings.questRetry),
+                          child: Text(AppStrings.questRetry),
                         ),
                       ],
                     ),
@@ -230,8 +230,8 @@ class _QuestDetailScreenState extends State<QuestDetailScreen> {
                                       style: theme.textTheme.titleMedium,
                                     ),
                                     if (progress.steps.isEmpty)
-                                      const Padding(
-                                        padding: EdgeInsets.symmetric(
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
                                           vertical: 12,
                                         ),
                                         child: Text(AppStrings.questNoSteps),

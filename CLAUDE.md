@@ -129,7 +129,7 @@ Before adding a new file, check whether the layer already exists and put the cod
 ## Code conventions
 
 - **Naming:** every variable, parameter, function or class name must be explicit and clearly reflect its role. No obscure abbreviations or generic names (`data`, `tmp`, `x`, `val`, `res`) except for trivial scope (loop counter `i`). Prefer a slightly longer but clear name.
-- **Language:** code comments and user-facing text are written in French.
+- **Language:** code comments are written in French. User-facing text exists in French (default) and English: `main.dart` picks the language from the browser preferences (`AppLanguage`), and every text provides both versions through `localized(french: …, english: …)`. A text identical in both languages stays a plain `const`.
 - **Imports:** package imports only (`package:traveltrack/src/...`).
 
 ## Always Do

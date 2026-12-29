@@ -203,7 +203,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text(AppStrings.questFormSaved)));
+    ).showSnackBar(SnackBar(content: Text(AppStrings.questFormSaved)));
     if (context.canPop()) {
       context.pop();
     } else {
@@ -216,7 +216,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
     return PopScope(
       canPop: !_isSaving,
       child: Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.addQuestScreenTitle)),
+        appBar: AppBar(title: Text(AppStrings.addQuestScreenTitle)),
         body: Form(
           key: _formKey,
           onChanged: _clearError,
@@ -227,7 +227,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
               children: [
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: AppStrings.questFormTitle,
                   ),
                   validator: _required,
@@ -235,7 +235,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 const SizedBox(height: 16),
                 DropdownButtonFormField<QuestCategory>(
                   initialValue: _category,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: AppStrings.questFormCategory,
                   ),
                   items: QuestCategory.values
@@ -256,7 +256,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _description,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: AppStrings.questFormDescription,
                   ),
                   maxLines: 3,
@@ -273,7 +273,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _imageUrl,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: AppStrings.questFormImageUrl,
                   ),
                   keyboardType: TextInputType.url,
@@ -302,7 +302,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _radius,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: AppStrings.questFormRadius,
                   ),
                   keyboardType: TextInputType.number,
@@ -350,7 +350,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                               enabled: !_isSaving,
                               autovalidateMode:
                                   AutovalidateMode.onUserInteraction,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 labelText: AppStrings.questStepTitle,
                               ),
                               onChanged: (value) => step.title = value,
@@ -362,7 +362,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                               enabled: !_isSaving,
                               autovalidateMode:
                                   AutovalidateMode.onUserInteraction,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 labelText: AppStrings.questStepDescription,
                               ),
                               maxLines: 3,
@@ -397,7 +397,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                               enabled: !_isSaving,
                               autovalidateMode:
                                   AutovalidateMode.onUserInteraction,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 labelText: AppStrings.questStepRadius,
                               ),
                               keyboardType: TextInputType.number,
@@ -412,7 +412,7 @@ class _AddQuestScreenState extends State<AddQuestScreen> {
                             ? null
                             : _viewModel.addStep,
                         icon: const Icon(Icons.add),
-                        label: const Text(AppStrings.questStepAdd),
+                        label: Text(AppStrings.questStepAdd),
                       ),
                     ],
                   ),

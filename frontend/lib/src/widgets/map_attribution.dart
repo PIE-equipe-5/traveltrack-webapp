@@ -20,9 +20,9 @@ class MapAttribution extends StatelessWidget {
       );
     }
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.mapLinkOpenError)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.mapLinkOpenError)));
     }
   }
 

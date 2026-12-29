@@ -1,6 +1,7 @@
 // path: lib/src/navigation/root_tabs_screen.dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 
 class RootTabsScreen extends StatefulWidget {
   const RootTabsScreen({super.key, required this.navigationShell});
@@ -14,21 +15,21 @@ class RootTabsScreen extends StatefulWidget {
 class _RootTabsScreenState extends State<RootTabsScreen> {
   late int _selectedIndex = widget.navigationShell.currentIndex;
 
-  static const _destinations = [
+  static List<NavigationDestination> get _destinations => [
     NavigationDestination(
-      icon: Icon(Icons.list_alt_outlined),
-      selectedIcon: Icon(Icons.list_alt),
-      label: 'Quêtes',
+      icon: const Icon(Icons.list_alt_outlined),
+      selectedIcon: const Icon(Icons.list_alt),
+      label: AppStrings.questsTab,
     ),
     NavigationDestination(
-      icon: Icon(Icons.map_outlined),
-      selectedIcon: Icon(Icons.map),
-      label: 'Carte',
+      icon: const Icon(Icons.map_outlined),
+      selectedIcon: const Icon(Icons.map),
+      label: AppStrings.mapTab,
     ),
     NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      selectedIcon: Icon(Icons.person),
-      label: 'Profil',
+      icon: const Icon(Icons.person_outline),
+      selectedIcon: const Icon(Icons.person),
+      label: AppStrings.profileTab,
     ),
   ];
 

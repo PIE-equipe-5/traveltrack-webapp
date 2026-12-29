@@ -104,10 +104,10 @@ class _VectorMapBackgroundState extends State<VectorMapBackground> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(AppStrings.mapBackgroundLoadError),
+              Text(AppStrings.mapBackgroundLoadError),
               TextButton(
                 onPressed: _loadStyle,
-                child: const Text(AppStrings.questRetry),
+                child: Text(AppStrings.questRetry),
               ),
             ],
           ),

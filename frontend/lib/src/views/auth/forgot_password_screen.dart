@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/models/auth_form_validators.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
 import 'package:traveltrack/src/widgets/auth_back_button.dart';
@@ -55,16 +56,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 AuthBackButton(onPressed: _goToLogin),
                 const SizedBox(height: 16),
 
-                const AuthScreenHeader(
-                  title: 'Mot de passe oublié',
-                  subtitle:
-                      'Saisis ton email pour recevoir un lien de réinitialisation',
+                AuthScreenHeader(
+                  title: AppStrings.forgotPasswordTitle,
+                  subtitle: AppStrings.forgotPasswordSubtitle,
                 ),
                 const SizedBox(height: 32),
 
                 AuthFormField(
-                  label: 'Email',
-                  hintText: 'exemple@email.com',
+                  label: AppStrings.authEmailLabel,
+                  hintText: AppStrings.authEmailHint,
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -75,7 +75,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ListenableBuilder(
                   listenable: authViewModel,
                   builder: (context, _) => AuthSubmitSection(
-                    label: 'Envoyer le lien',
+                    label: AppStrings.forgotPasswordSubmit,
                     onSubmit: _submit,
                     isLoading: authViewModel.isLoading,
                     errorMessage: authViewModel.errorMessage,
@@ -85,8 +85,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 20),
 
                 AuthLinkRow(
-                  message: 'Tu t\'en souviens ?',
-                  linkLabel: 'Se connecter',
+                  message: AppStrings.forgotPasswordRemembered,
+                  linkLabel: AppStrings.authSignIn,
                   onLinkPressed: _goToLogin,
                 ),
               ],

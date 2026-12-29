@@ -1,3 +1,5 @@
+import 'package:traveltrack/src/constants/app_strings.dart';
+
 /// Règles de validation partagées par les formulaires d'authentification.
 /// Chaque fonction renvoie le message d'erreur, ou null si la saisie est valide.
 class AuthFormValidators {
@@ -10,16 +12,16 @@ class AuthFormValidators {
 
   static String? validateEmail(String? enteredEmail) {
     final trimmedEmail = enteredEmail?.trim() ?? '';
-    if (trimmedEmail.isEmpty) return 'Saisis ton adresse email.';
+    if (trimmedEmail.isEmpty) return AppStrings.authEmailRequired;
     if (!_emailPattern.hasMatch(trimmedEmail)) {
-      return 'Cette adresse email n\'est pas valide.';
+      return AppStrings.authEmailInvalid;
     }
     return null;
   }
 
   static String? validateExistingPassword(String? enteredPassword) {
     if (enteredPassword == null || enteredPassword.isEmpty) {
-      return 'Saisis ton mot de passe.';
+      return AppStrings.authPasswordRequired;
     }
     return null;
   }
@@ -27,7 +29,7 @@ class AuthFormValidators {
   static String? validateNewPassword(String? enteredPassword) {
     if (enteredPassword == null ||
         enteredPassword.length < _minimumPasswordLength) {
-      return 'Le mot de passe doit contenir au moins $_minimumPasswordLength caractères.';
+      return AppStrings.authPasswordTooShort(_minimumPasswordLength);
     }
     return null;
   }
@@ -37,7 +39,7 @@ class AuthFormValidators {
     String expectedPassword,
   ) {
     if (enteredConfirmation != expectedPassword) {
-      return 'Les mots de passe ne correspondent pas.';
+      return AppStrings.authPasswordMismatch;
     }
     return null;
   }

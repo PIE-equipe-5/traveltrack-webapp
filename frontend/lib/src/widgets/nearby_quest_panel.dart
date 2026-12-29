@@ -8,7 +8,7 @@ class NearbyQuestPanel extends StatefulWidget {
     required this.onExpand,
     required this.onCollapse,
     required this.child,
-    this.collapsedLabel = AppStrings.nearbyQuestPanel,
+    this.collapsedLabel,
     this.dismissKey = const ValueKey('nearby-quest-sheet'),
   });
 
@@ -16,7 +16,9 @@ class NearbyQuestPanel extends StatefulWidget {
   final VoidCallback onExpand;
   final VoidCallback onCollapse;
   final Widget child;
-  final String collapsedLabel;
+
+  /// Texte du bandeau replié ; « Quête à proximité » par défaut.
+  final String? collapsedLabel;
   final Key dismissKey;
 
   @override
@@ -61,7 +63,11 @@ class _NearbyQuestPanelState extends State<NearbyQuestPanel> {
                 children: [
                   const Icon(Icons.keyboard_arrow_up, size: 20),
                   const SizedBox(width: 6),
-                  Flexible(child: Text(widget.collapsedLabel)),
+                  Flexible(
+                    child: Text(
+                      widget.collapsedLabel ?? AppStrings.nearbyQuestPanel,
+                    ),
+                  ),
                 ],
               ),
             ),

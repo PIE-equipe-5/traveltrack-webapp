@@ -278,7 +278,7 @@ class _QuestLocationPickerState extends State<QuestLocationPicker> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.my_location),
-                label: const Text(AppStrings.locationPickerUseMyLocation),
+                label: Text(AppStrings.locationPickerUseMyLocation),
               ),
             ),
             if (viewModel.locationMessage != null)
