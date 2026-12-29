@@ -15,9 +15,9 @@ class AnalyticsConsentTile extends StatelessWidget {
       builder: (context, _) {
         final errorMessage = analyticsConsentViewModel.errorMessage;
         return SwitchListTile(
-          title: const Text(AppStrings.analyticsConsentSettingTitle),
+          title: Text(AppStrings.analyticsConsentSettingTitle),
           subtitle: errorMessage == null
-              ? const Text(AppStrings.analyticsConsentSettingDescription)
+              ? Text(AppStrings.analyticsConsentSettingDescription)
               : Text(errorMessage, style: TextStyle(color: colorScheme.error)),
           value: analyticsConsentViewModel.hasConsent,
           onChanged: analyticsConsentViewModel.isSaving

@@ -4,13 +4,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:traveltrack/src/navigation/router_screen_view_tracker.dart';
 import 'package:traveltrack/src/constants/app_colors.dart';
+import 'package:traveltrack/src/models/app_language.dart';
 import 'package:traveltrack/src/services/analytics_service.dart';
 import 'package:traveltrack/src/viewmodels/analytics_consent_viewmodel.dart';
 
 import 'src/navigation/app_router.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  // Sur le web, ce sont les langues préférées du navigateur.
+  AppLanguage.current = AppLanguage.fromPreferredLanguageCodes(
+    widgetsBinding.platformDispatcher.locales.map(
+      (locale) => locale.languageCode,
+    ),
+  );
   await dotenv.load(fileName: '.env');
 
   await Supabase.initialize(

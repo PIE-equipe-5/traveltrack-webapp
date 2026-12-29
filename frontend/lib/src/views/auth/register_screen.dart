@@ -97,22 +97,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 AuthBackButton(onPressed: _goToLogin),
                 const SizedBox(height: 16),
 
-                const AuthScreenHeader(
-                  title: 'Créer un compte',
-                  subtitle: 'Rejoins-nous et commence l\'aventure',
+                AuthScreenHeader(
+                  title: AppStrings.authCreateAccount,
+                  subtitle: AppStrings.registerSubtitle,
                 ),
                 const SizedBox(height: 32),
 
                 AuthFormField(
-                  label: 'Prénom',
-                  hintText: 'Jean',
+                  label: AppStrings.authFirstNameLabel,
+                  hintText: AppStrings.authFirstNameHint,
                   controller: _firstNameController,
                 ),
                 const SizedBox(height: 16),
 
                 AuthFormField(
-                  label: 'Nom',
-                  hintText: 'Dupont',
+                  label: AppStrings.authLastNameLabel,
+                  hintText: AppStrings.authLastNameHint,
                   controller: _lastNameController,
                 ),
                 const SizedBox(height: 16),
@@ -120,8 +120,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ListenableBuilder(
                   listenable: authViewModel,
                   builder: (context, _) => AuthFormField(
-                    label: 'Email',
-                    hintText: 'exemple@email.com',
+                    label: AppStrings.authEmailLabel,
+                    hintText: AppStrings.authEmailHint,
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     onChanged: (_) => authViewModel.clearMessages(),
@@ -132,8 +132,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AuthFormField(
-                  label: 'Mot de passe',
-                  hintText: '••••••••',
+                  label: AppStrings.authPasswordLabel,
+                  hintText: AppStrings.authPasswordHint,
                   controller: _passwordController,
                   isPassword: true,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -142,8 +142,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AuthFormField(
-                  label: 'Confirmer le mot de passe',
-                  hintText: '••••••••',
+                  label: AppStrings.authConfirmPasswordLabel,
+                  hintText: AppStrings.authPasswordHint,
                   controller: _confirmPasswordController,
                   isPassword: true,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -190,7 +190,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ListenableBuilder(
                   listenable: authViewModel,
                   builder: (context, _) => AuthSubmitSection(
-                    label: 'Créer un compte',
+                    label: AppStrings.authCreateAccount,
                     onSubmit: _acceptedTerms ? _submit : null,
                     isLoading: authViewModel.isLoading,
                     errorMessage: authViewModel.errorMessage,
@@ -200,8 +200,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 20),
 
                 AuthLinkRow(
-                  message: 'Tu as déjà un compte ?',
-                  linkLabel: 'Se connecter',
+                  message: AppStrings.registerExistingAccount,
+                  linkLabel: AppStrings.authSignIn,
                   onLinkPressed: _goToLogin,
                 ),
               ],

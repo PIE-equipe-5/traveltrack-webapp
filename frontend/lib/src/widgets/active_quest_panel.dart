@@ -32,19 +32,19 @@ class ActiveQuestPanel extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text(AppStrings.questStopConfirmationTitle),
-        content: const Text(AppStrings.questStopConfirmationMessage),
+        title: Text(AppStrings.questStopConfirmationTitle),
+        content: Text(AppStrings.questStopConfirmationMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AppStrings.questStopCancel),
+            child: Text(AppStrings.questStopCancel),
           ),
           FilledButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               onStop();
             },
-            child: const Text(AppStrings.questStopConfirm),
+            child: Text(AppStrings.questStopConfirm),
           ),
         ],
       ),
@@ -90,7 +90,7 @@ class ActiveQuestPanel extends StatelessWidget {
                         if (!isFinished)
                           TextButton(
                             onPressed: () => _confirmStop(context),
-                            child: const Text(AppStrings.questStop),
+                            child: Text(AppStrings.questStop),
                           ),
                       ],
                     ),
@@ -125,7 +125,7 @@ class ActiveQuestPanel extends StatelessWidget {
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: onStop,
-                        child: const Text(AppStrings.questFinish),
+                        child: Text(AppStrings.questFinish),
                       ),
                     ] else ...[
                       const SizedBox(height: 12),
@@ -139,7 +139,7 @@ class ActiveQuestPanel extends StatelessWidget {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text(AppStrings.questValidateLocation),
+                            : Text(AppStrings.questValidateLocation),
                       ),
                     ],
                   ],
@@ -170,7 +170,7 @@ class _QuestWithoutStepsDetails extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (showDirections) const Text(AppStrings.questNoSteps),
+        if (showDirections) Text(AppStrings.questNoSteps),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,

@@ -1,3 +1,5 @@
+import 'package:traveltrack/src/constants/app_strings.dart';
+
 enum QuestStatus { available, inProgress, completed }
 
 enum QuestCategory {
@@ -15,21 +17,21 @@ extension QuestCategoryX on QuestCategory {
   String get label {
     switch (this) {
       case QuestCategory.histoire:
-        return 'Histoire';
+        return AppStrings.categoryHistory;
       case QuestCategory.gastro:
-        return 'Gastro';
+        return AppStrings.categoryFood;
       case QuestCategory.social:
-        return 'Social';
+        return AppStrings.categorySocial;
       case QuestCategory.sport:
-        return 'Sport';
+        return AppStrings.categorySport;
       case QuestCategory.nature:
-        return 'Nature';
+        return AppStrings.categoryNature;
       case QuestCategory.culture:
-        return 'Culture';
+        return AppStrings.categoryCulture;
       case QuestCategory.art:
-        return 'Art';
+        return AppStrings.categoryArt;
       case QuestCategory.all:
-        return 'Toutes';
+        return AppStrings.mapAllCategories;
     }
   }
 

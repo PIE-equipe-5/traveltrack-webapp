@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/models/auth_form_validators.dart';
 import 'package:traveltrack/src/viewmodels/auth_viewmodel.dart';
 import 'package:traveltrack/src/widgets/auth_back_button.dart';
@@ -62,15 +63,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                const AuthScreenHeader(
-                  title: 'Nouveau mot de passe',
-                  subtitle: 'Choisis le mot de passe de ton compte',
+                AuthScreenHeader(
+                  title: AppStrings.authNewPasswordLabel,
+                  subtitle: AppStrings.resetPasswordSubtitle,
                 ),
                 const SizedBox(height: 32),
 
                 AuthFormField(
-                  label: 'Nouveau mot de passe',
-                  hintText: '••••••••',
+                  label: AppStrings.authNewPasswordLabel,
+                  hintText: AppStrings.authPasswordHint,
                   controller: _newPasswordController,
                   isPassword: true,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -79,8 +80,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 16),
 
                 AuthFormField(
-                  label: 'Confirmer le mot de passe',
-                  hintText: '••••••••',
+                  label: AppStrings.authConfirmPasswordLabel,
+                  hintText: AppStrings.authPasswordHint,
                   controller: _confirmPasswordController,
                   isPassword: true,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -95,7 +96,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ListenableBuilder(
                   listenable: authViewModel,
                   builder: (context, _) => AuthSubmitSection(
-                    label: 'Enregistrer',
+                    label: AppStrings.resetPasswordSubmit,
                     onSubmit: _submit,
                     isLoading: authViewModel.isLoading,
                     errorMessage: authViewModel.errorMessage,

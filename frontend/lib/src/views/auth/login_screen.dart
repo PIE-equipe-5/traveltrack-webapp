@@ -75,15 +75,15 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AuthScreenHeader(
-                  title: 'Bienvenue sur\nTravelTrack',
-                  subtitle: 'Connecte-toi pour explorer le monde',
+                AuthScreenHeader(
+                  title: AppStrings.loginTitle,
+                  subtitle: AppStrings.loginSubtitle,
                 ),
                 const SizedBox(height: 40),
 
                 AuthFormField(
-                  label: 'Email',
-                  hintText: 'exemple@email.com',
+                  label: AppStrings.authEmailLabel,
+                  hintText: AppStrings.authEmailHint,
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -92,8 +92,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 20),
 
                 AuthFormField(
-                  label: 'Mot de passe',
-                  hintText: '••••••••',
+                  label: AppStrings.authPasswordLabel,
+                  hintText: AppStrings.authPasswordHint,
                   controller: _passwordController,
                   isPassword: true,
                   onChanged: (_) => authViewModel.clearMessages(),
@@ -106,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => _navigateTo('/auth/forgot-password'),
-                    child: const Text('Mot de passe oublié ?'),
+                    child: Text(AppStrings.loginForgotPasswordLink),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     return Column(
                       children: [
                         AuthSubmitSection(
-                          label: 'Se connecter',
+                          label: AppStrings.authSignIn,
                           onSubmit: _submit,
                           isLoading: isLoading,
                           errorMessage: authViewModel.errorMessage,
@@ -136,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 horizontal: 12,
                               ),
                               child: Text(
-                                'ou',
+                                AppStrings.authOr,
                                 style: TextStyle(
                                   color: colorScheme.onSurfaceVariant,
                                 ),
@@ -157,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? null
                                 : authViewModel.signInWithGoogle,
                             icon: const Text('G'),
-                            label: const Text('Continuer avec Google'),
+                            label: Text(AppStrings.authContinueWithGoogle),
                           ),
                         ),
                       ],
@@ -167,8 +167,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 32),
 
                 AuthLinkRow(
-                  message: 'Tu n\'as pas de compte ?',
-                  linkLabel: 'Créer un compte',
+                  message: AppStrings.loginNoAccount,
+                  linkLabel: AppStrings.authCreateAccount,
                   onLinkPressed: () => _navigateTo('/auth/register'),
                 ),
               ],

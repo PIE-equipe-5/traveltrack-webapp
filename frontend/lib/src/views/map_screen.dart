@@ -484,7 +484,7 @@ class _MapScreenState extends State<MapScreen>
                               ),
                               TextButton(
                                 onPressed: _loadQuests,
-                                child: const Text(AppStrings.questRetry),
+                                child: Text(AppStrings.questRetry),
                               ),
                             ],
                           ),
@@ -685,7 +685,7 @@ class _SearchBar extends StatelessWidget {
           Expanded(
             child: TextField(
               onChanged: onChanged,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: AppStrings.mapSearchHint,
                 border: InputBorder.none,
                 isCollapsed: true,
@@ -989,9 +989,9 @@ class _NearbyQuestSheet extends StatelessWidget {
       );
     }
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppStrings.mapLinkOpenError)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.mapLinkOpenError)));
     }
   }
 
@@ -1161,7 +1161,7 @@ class _NearbyQuestSheet extends StatelessWidget {
                         ),
                       ),
                       onPressed: () => context.push('/quest/${quest.id}'),
-                      child: const Text(AppStrings.nearbyQuestStart),
+                      child: Text(AppStrings.nearbyQuestStart),
                     ),
                   ),
                 ),

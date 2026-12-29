@@ -61,9 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       debugPrint('Impossible de se déconnecter : $error\n$stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Impossible de se déconnecter. Réessaie.'),
-          ),
+          SnackBar(content: Text(AppStrings.profileSignOutError)),
         );
       }
     } finally {
@@ -78,7 +76,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            tooltip: 'Se déconnecter',
+            tooltip: AppStrings.profileSignOut,
             onPressed: _isSigningOut ? null : _signOut,
           ),
         ],
@@ -88,13 +86,11 @@ class _ProfileScreenState extends State<ProfileScreen>
         initialData: _auth.currentUser,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Impossible de charger le profil du compte.'),
-            );
+            return Center(child: Text(AppStrings.profileLoadError));
           }
           final user = snapshot.data;
           if (user == null) {
-            return const Center(child: Text('Aucun compte connecté.'));
+            return Center(child: Text(AppStrings.profileNoAccount));
           }
 
           return CustomScrollView(
@@ -107,11 +103,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                       _StatsSection(questHistory: _questHistory),
                 ),
               ),
-              const SliverToBoxAdapter(
-                child: _UnavailableSection(title: 'Progression par pays'),
+              SliverToBoxAdapter(
+                child: _UnavailableSection(title: AppStrings.profileCountryProgress),
               ),
-              const SliverToBoxAdapter(
-                child: _UnavailableSection(title: 'Mes badges'),
+              SliverToBoxAdapter(
+                child: _UnavailableSection(title: AppStrings.profileBadges),
               ),
               if (analyticsConsentViewModel.isAnalyticsAvailable)
                 const SliverToBoxAdapter(child: AnalyticsConsentTile()),
@@ -132,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         builder: (context, _) =>
                             _FinishedQuestsTab(questHistory: _questHistory),
                       ),
-                      const _UnavailableTab(
+                      _UnavailableTab(
                         icon: Icons.photo_library_outlined,
                         message: AppStrings.profilePhotosUnavailable,
                       ),
@@ -169,7 +165,7 @@ class _ProfileHeader extends StatelessWidget {
         ? registeredName
         : _metadataString('full_name') ??
               _metadataString('name') ??
-              'Mon profil';
+              AppStrings.profileDefaultName;
     final email = user.email?.trim();
     final avatar = _metadataString('avatar_url') ?? _metadataString('picture');
     final avatarUri = avatar == null ? null : Uri.tryParse(avatar);
@@ -272,7 +268,7 @@ class _StatsSection extends StatelessWidget {
             Text(error, style: TextStyle(color: colorScheme.error)),
             TextButton(
               onPressed: questHistory.isLoading ? null : questHistory.refresh,
-              child: const Text(AppStrings.questRetry),
+              child: Text(AppStrings.questRetry),
             ),
           ],
         ],
@@ -346,7 +342,7 @@ class _FinishedQuestsTab extends StatelessWidget {
           message: questHistory.error!,
         );
       }
-      return const _UnavailableTab(
+      return _UnavailableTab(
         icon: Icons.explore_outlined,
         message: AppStrings.profileNoFinishedQuest,
       );
@@ -413,7 +409,7 @@ class _UnavailableSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Données non disponibles pour le moment.',
+            AppStrings.profileDataUnavailable,
             style: TextStyle(color: Colors.grey[600]),
           ),
         ],
@@ -443,14 +439,14 @@ class _LegalLinksSection extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.description_outlined),
-            title: const Text(AppStrings.legalTermsOfUseLink),
+            title: Text(AppStrings.legalTermsOfUseLink),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(termsOfUseLocation),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.gavel_outlined),
-            title: const Text(AppStrings.legalNoticeLink),
+            title: Text(AppStrings.legalNoticeLink),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(legalNoticeLocation),
           ),
@@ -484,9 +480,9 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
         unselectedLabelColor: Colors.grey,
         indicatorColor: AppColors.orange,
         indicatorWeight: 3,
-        tabs: const [
+        tabs: [
           Tab(text: AppStrings.profileQuestsTab),
-          Tab(text: AppStrings.profilePhotosTab),
+          const Tab(text: AppStrings.profilePhotosTab),
         ],
       ),
     );

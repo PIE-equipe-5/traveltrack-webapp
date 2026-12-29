@@ -1,5 +1,7 @@
 // lib/src/screens/quest_list_screen.dart
 
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../models/quest.dart';
 import '../services/quest_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/map_location_viewmodel.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/viewmodels/quest_history_viewmodel.dart';
 import '../widgets/quest_card.dart';
 
@@ -67,9 +70,15 @@ class _QuestListScreenState extends State<QuestListScreen> {
       if (mounted && version == _questLoadVersion) {
         setState(() => _quests = quests);
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      developer.log(
+        'Impossible de charger les quêtes',
+        name: 'QuestListScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (mounted && version == _questLoadVersion) {
-        setState(() => _error = 'Impossible de charger les quêtes : $error');
+        setState(() => _error = AppStrings.mapQuestsLoadError);
       }
     } finally {
       if (mounted && version == _questLoadVersion) {
@@ -102,7 +111,7 @@ class _QuestListScreenState extends State<QuestListScreen> {
         title: TextField(
           onChanged: (value) => setState(() => _searchQuery = value),
           decoration: InputDecoration(
-            hintText: 'Rechercher un lieu, une quête...',
+            hintText: AppStrings.questListSearchHint,
             prefixIcon: const Icon(Icons.search, color: Colors.grey),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(24),
@@ -122,7 +131,7 @@ class _QuestListScreenState extends State<QuestListScreen> {
                 return const SizedBox.shrink();
               }
               return IconButton(
-                tooltip: 'Ajouter une quête',
+                tooltip: AppStrings.addQuestScreenTitle,
                 icon: const Icon(Icons.add_circle_outline),
                 onPressed: () => context.push('/admin/quests/new'),
               );
@@ -143,14 +152,10 @@ class _QuestListScreenState extends State<QuestListScreen> {
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
-                      _buildCategoryChip(QuestCategory.all, 'Toutes'),
-                      _buildCategoryChip(QuestCategory.histoire, 'Histoire'),
-                      _buildCategoryChip(QuestCategory.gastro, 'Gastro'),
-                      _buildCategoryChip(QuestCategory.social, 'Social'),
-                      _buildCategoryChip(QuestCategory.sport, 'Sport'),
-                      _buildCategoryChip(QuestCategory.nature, 'Nature'),
-                      _buildCategoryChip(QuestCategory.culture, 'Culture'),
-                      _buildCategoryChip(QuestCategory.art, 'Art'),
+                      _buildCategoryChip(QuestCategory.all),
+                      for (final category in QuestCategory.values)
+                        if (category != QuestCategory.all)
+                          _buildCategoryChip(category),
                     ],
                   ),
                 ),
@@ -165,9 +170,7 @@ class _QuestListScreenState extends State<QuestListScreen> {
                 ),
                 if (_sortType == SortType.distance &&
                     _locationViewModel.currentLocation == null)
-                  const Text(
-                    'Activez la localisation sur la carte pour trier par distance.',
-                  ),
+                  Text(AppStrings.questListLocationNeeded),
               ],
             ),
           ),
@@ -183,7 +186,7 @@ class _QuestListScreenState extends State<QuestListScreen> {
                         Text(_error!, textAlign: TextAlign.center),
                         TextButton(
                           onPressed: _loadQuests,
-                          child: const Text('Réessayer'),
+                          child: Text(AppStrings.questRetry),
                         ),
                       ],
                     ),
@@ -191,7 +194,7 @@ class _QuestListScreenState extends State<QuestListScreen> {
                 : filtered.isEmpty
                 ? Center(
                     child: Text(
-                      'Aucune quête trouvée',
+                      AppStrings.questListEmpty,
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                   )
@@ -252,12 +255,12 @@ class _QuestListScreenState extends State<QuestListScreen> {
     return quests;
   }
 
-  Widget _buildCategoryChip(QuestCategory category, String label) {
+  Widget _buildCategoryChip(QuestCategory category) {
     final isSelected = _selectedCategory == category;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4.0),
       child: FilterChip(
-        label: Text(label),
+        label: Text(category.label),
         selected: isSelected,
         onSelected: (selected) {
           setState(() => _selectedCategory = category);
@@ -290,12 +293,15 @@ class _QuestListScreenState extends State<QuestListScreen> {
         items: [
           DropdownMenuItem(
             value: SortType.distance,
-            child: const Text('↓ Distance'),
+            child: const Text(AppStrings.questSortDistance),
           ),
-          DropdownMenuItem(value: SortType.xp, child: const Text('↓ XP')),
+          DropdownMenuItem(
+            value: SortType.xp,
+            child: const Text(AppStrings.questSortExperience),
+          ),
           DropdownMenuItem(
             value: SortType.alphabetic,
-            child: const Text('↓ Alphabétique'),
+            child: Text(AppStrings.questSortAlphabetical),
           ),
         ],
         onChanged: (value) {

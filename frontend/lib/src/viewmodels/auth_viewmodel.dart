@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 import 'package:traveltrack/src/models/user_role.dart';
 import 'package:traveltrack/src/services/analytics_service.dart';
 import 'package:traveltrack/src/services/auth_service.dart';
@@ -83,8 +84,7 @@ class AuthViewModel extends ChangeNotifier {
         throw AuthException('already registered', code: 'user_already_exists');
       }
       await _captureEmailAuthEvent(AnalyticsEvents.userSignedUp);
-      _successMessage =
-          'Compte créé ! Confirme ton adresse grâce au lien reçu par email, puis connecte-toi.';
+      _successMessage = AppStrings.authAccountCreated;
     });
   }
 
@@ -100,8 +100,7 @@ class AuthViewModel extends ChangeNotifier {
   Future<bool> sendPasswordResetEmail(String email) {
     return _run(() async {
       await _authService.sendPasswordResetEmail(email);
-      _successMessage =
-          'Si un compte existe pour cette adresse, un lien de réinitialisation vient de lui être envoyé.';
+      _successMessage = AppStrings.authResetEmailSent;
     });
   }
 
@@ -155,7 +154,7 @@ class AuthViewModel extends ChangeNotifier {
     return _run(() async {
       final isBrowserOpened = await _authService.signInWithOAuth(provider);
       if (!isBrowserOpened) {
-        throw AuthException('Impossible d\'ouvrir la page de connexion.');
+        throw AuthException(AppStrings.authPageOpenError);
       }
       await _analyticsService.captureEvent(
         AnalyticsEvents.oauthLoginStarted,
@@ -185,7 +184,7 @@ class AuthViewModel extends ChangeNotifier {
   }
 
   void _onAuthStateError(Object authStateError) {
-    _errorMessage = 'Ce lien est invalide ou a expiré. Réessaie.';
+    _errorMessage = AppStrings.authLinkInvalid;
     notifyListeners();
   }
 
@@ -200,17 +199,17 @@ class AuthViewModel extends ChangeNotifier {
       return true;
     } on AuthException catch (e) {
       if (_isEmailAlreadyUsed(e)) {
-        _emailErrorMessage = 'Adresse mail déjà utilisée.';
+        _emailErrorMessage = AppStrings.authEmailAlreadyUsed;
       } else if (_isInvalidCredentials(e)) {
-        _errorMessage = 'Email ou mot de passe incorrect.';
+        _errorMessage = AppStrings.authInvalidCredentials;
       } else if (e.code == 'email_not_confirmed') {
-        _errorMessage = 'Confirme ton adresse email avant de te connecter.';
+        _errorMessage = AppStrings.authEmailNotConfirmed;
       } else {
         _errorMessage = e.message;
       }
       return false;
     } catch (_) {
-      _errorMessage = 'Une erreur inattendue est survenue. Réessaie.';
+      _errorMessage = AppStrings.authUnexpectedError;
       return false;
     } finally {
       _isLoading = false;

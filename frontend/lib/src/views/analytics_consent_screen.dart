@@ -28,7 +28,7 @@ class AnalyticsConsentScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(AppStrings.analyticsConsentDescription),
+                Text(AppStrings.analyticsConsentDescription),
                 const SizedBox(height: 12),
                 Text(
                   AppStrings.analyticsConsentChangeLater,

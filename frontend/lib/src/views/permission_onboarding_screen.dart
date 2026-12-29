@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:traveltrack/src/constants/app_strings.dart';
 
 import '../services/permission_service.dart';
 
@@ -72,7 +73,7 @@ class _PermissionOnboardingScreenState
               ),
               const SizedBox(height: 8),
               Text(
-                'Pour vivre pleinement vos quêtes,\nnous avons besoin de quelques accès.',
+                AppStrings.permissionsIntroduction,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -80,23 +81,23 @@ class _PermissionOnboardingScreenState
               const SizedBox(height: 40),
               _PermissionItem(
                 icon: Icons.location_on_outlined,
-                title: 'Localisation',
+                title: AppStrings.permissionsLocationTitle,
                 description:
-                    'Pour valider vos quêtes et afficher les lieux autour de vous.',
+                    AppStrings.permissionsLocationDescription,
               ),
               const SizedBox(height: 16),
               _PermissionItem(
                 icon: Icons.camera_alt_outlined,
-                title: 'Caméra',
+                title: AppStrings.permissionsCameraTitle,
                 description:
-                    'Pour prendre des photos comme preuve lors de vos quêtes.',
+                    AppStrings.permissionsCameraDescription,
               ),
               const SizedBox(height: 16),
               _PermissionItem(
                 icon: Icons.notifications_outlined,
-                title: 'Notifications',
+                title: AppStrings.permissionsNotificationsTitle,
                 description:
-                    'Pour vous alerter des nouvelles quêtes disponibles près de vous.',
+                    AppStrings.permissionsNotificationsDescription,
               ),
               const Spacer(),
               SizedBox(
@@ -112,7 +113,7 @@ class _PermissionOnboardingScreenState
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Continuer'),
+                      : Text(AppStrings.permissionsContinue),
                 ),
               ),
             ],
